@@ -130,7 +130,9 @@ function saveReceipt_(d) {
     if (b64.length > 4 * 1024 * 1024) return 'too large';
     const who = String(d.name || '').replace(/[^\p{L}\p{N} ]/gu, '').trim().slice(0, 40);
     const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', who + ' - ' + d.nationalId + ' - ' + new Date().toISOString().slice(0, 10) + '.jpg');
-    const eventFolder = getFolder_(DriveApp.getRootFolder(), String(d.event));
+    // Receipts go next to the event's sheet: <IEEE BUB Events> / <event> / Payments
+    const parents = DriveApp.getFileById(EVENTS[String(d.event)].sheetId).getParents();
+    const eventFolder = parents.hasNext() ? parents.next() : getFolder_(DriveApp.getRootFolder(), String(d.event));
     return getFolder_(eventFolder, 'Payments').createFile(blob).getUrl();
   } catch (x) { return 'upload failed'; }
 }
