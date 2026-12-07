@@ -4,29 +4,28 @@ const EVENT_NAME="Let's Embark V";
 const $=s=>document.querySelector(s);
 const ar=()=>document.documentElement.lang==="ar";
 const M={
- en:{hi:"Welcome",sub:"Your account for IEEE BUB events.",booked:"Booked",date:"Date",place:"Place",tba:"To be announced",sending:"Checking…",bad:"Email or ticket code is wrong. Check both and try again.",locked:"Too many attempts. Try again in 10 minutes.",fail:"Something went wrong. Please try again.",
+ en:{hi:"Welcome",tk:"Event ticket",ver:"VERIFIED",sub:"Your account for IEEE BUB events.",booked:"Booked",date:"Date",place:"Place",tba:"To be announced",sending:"Checking…",bad:"Email or ticket code is wrong. Check both and try again.",locked:"Too many attempts. Try again in 10 minutes.",fail:"Something went wrong. Please try again.",
   role:{Leader:"Team leader",Member:"Team member",Solo:"Individual"},ev:"Event",code:"Ticket",team:"Team",members:"Members",univ:"University",track:"Track",pay:"Payment"},
- ar:{hi:"أهلا",sub:"حسابك في فعاليات IEEE BUB.",booked:"محجوز",date:"التاريخ",place:"المكان",tba:"يُعلن لاحقًا",sending:"جاري التحقق…",bad:"الإيميل أو كود التذكرة غلط. راجعهم وجرّب تاني.",locked:"محاولات كتير. جرّب بعد 10 دقايق.",fail:"حصلت مشكلة. جرّب تاني.",
+ ar:{hi:"أهلا",tk:"تذكرة الفعالية",ver:"VERIFIED",sub:"حسابك في فعاليات IEEE BUB.",booked:"محجوز",date:"التاريخ",place:"المكان",tba:"يُعلن لاحقًا",sending:"جاري التحقق…",bad:"الإيميل أو كود التذكرة غلط. راجعهم وجرّب تاني.",locked:"محاولات كتير. جرّب بعد 10 دقايق.",fail:"حصلت مشكلة. جرّب تاني.",
   role:{Leader:"قائد الفريق",Member:"عضو في الفريق",Solo:"فرد"},ev:"الفعالية",code:"التذكرة",team:"الفريق",members:"الأعضاء",univ:"الجامعة",track:"المجال",pay:"الدفع"}
 };
 const form=$("#loginForm"),msg=$("#loginMsg");
 let last=null,view="home";
-function setView(v){view=v;$("#viewUp").hidden=v!=="up";$("#viewPast").hidden=v!=="past";document.querySelector(".pcards").hidden=v!=="home"}
+function setView(v){view=v;const w=document.querySelector("#portal").closest(".wrap");if(w)w.style.maxWidth=v==="up"?"1100px":"560px";$("#viewUp").hidden=v!=="up";$("#viewPast").hidden=v!=="past";document.querySelector(".pcards").hidden=v!=="home"}
 function show(r){
   last=r;const m=M[ar()?"ar":"en"];
   $("#loginHead").hidden=true;form.hidden=true;$("#portal").hidden=false;
   $("#pWelcome").textContent=m.hi+" "+r.name.split(" ")[0];
   $("#pSub").textContent=m.sub;
   $("#upName").textContent=r.event;$("#upState").textContent=m.booked;$("#pastN").textContent="0";
-  $("#tEventH").textContent=r.event;
-  $("#tCode").textContent=r.ticket;
+  const esc=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const qr=qrcode(0,"M");qr.addData(r.ticket);qr.make();
-  $("#qr").innerHTML=qr.createSvgTag({cellSize:6,margin:2,scalable:true});
-  const rows=[[m.ev,r.event],[m.code,r.ticket],[m.date,m.tba],[m.place,m.tba],[m.univ,r.university],[m.track,r.track],[m.team,(r.teamName?r.teamName+" — ":"")+(m.role[r.role]||"")]];
-  if(r.team&&r.team.length>1)rows.push([m.members,r.team.join("، ")]);
-  rows.push([m.pay,r.payment]);
-  const dl=$("#tInfo");dl.innerHTML="";
-  rows.forEach(([k,v])=>{if(!v)return;const a=document.createElement("dt"),b=document.createElement("dd");a.textContent=k;b.textContent=v;dl.append(a,b)});
+  const team=(r.teamName?r.teamName+" · ":"")+(m.role[r.role]||"");
+  const f=[[m.date,r.date||m.tba],[m.place,r.venue||m.tba],[m.track,r.track],[m.univ,r.university],[m.team,team]].filter(x=>x[1]);
+  $("#tk").innerHTML='<div class="m"><div class="tp"><img class="l" src="assets/ieee-white.png" alt="IEEE Benha Student Branch"><img class="g" src="assets/grow-white.png" alt="Grow Beyond"></div>'+
+   '<div class="ch">'+esc(r.kind||"")+(r.kind?" · ":"")+m.tk+'</div><h4>'+esc(r.event)+'</h4><div class="nm">'+esc(r.name)+'</div>'+
+   '<div class="gr">'+f.map(x=>'<div><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>').join("")+'</div></div>'+
+   '<div class="st"><div class="q">'+qr.createSvgTag({cellSize:4,margin:0,scalable:true})+'</div><div class="td">'+esc(r.ticket)+'</div><div class="ok">● '+m.ver+'</div></div>';
   setView(view);
 }
 form.addEventListener("submit",async ev=>{

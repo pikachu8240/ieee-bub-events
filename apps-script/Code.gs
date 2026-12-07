@@ -8,7 +8,7 @@
 // and send the same name from the page (EVENT_NAME in reg-form.js). The tab is created automatically.
 // fee = registration fee in EGP (0 = free). The server trusts ONLY this value, never the page.
 // prefix = ticket code prefix (e.g. LEV-001).
-const EVENTS = { "Let's Embark V": { fee: 100, prefix: 'LEV', sheetId: '1T5vxh3h9ucZxbMlpJXLvJcpxn0SPIhUJGc7dEjnfpw0' } };
+const EVENTS = { "Let's Embark V": { fee: 100, prefix: 'LEV', kind: 'Entrepreneurship', date: 'TBA', venue: 'TBA', sheetId: '1T5vxh3h9ucZxbMlpJXLvJcpxn0SPIhUJGc7dEjnfpw0' } };
 const TAB = 'Registrations';
 const MAIN_ID = '1ncebXTDvjCxv5LHcamtlfsGnJgzmKwkzjHqJ5bg0XKo'; // IEEE BUB Events (main dashboard)
 const ALLOWED_EVENTS = Object.keys(EVENTS);
@@ -182,7 +182,7 @@ function login_(d) {
   const me = rows.filter(function (r) { return String(r[22]) !== '' && String(r[22]).toUpperCase() === code && String(r[4]).trim().toLowerCase() === email; })[0];
   if (!me) return json_({ ok: false, error: 'notfound' });
   const team = me[19] ? rows.filter(function (r) { return r[19] === me[19]; }).map(function (r) { return String(r[1]); }) : [];
-  return json_({ ok: true, event: ev, name: String(me[1]), ticket: String(me[22]), role: String(me[20]), teamName: String(me[11]), team: team,
+  return json_({ ok: true, event: ev, kind: EVENTS[ev].kind || '', date: EVENTS[ev].date || '', venue: EVENTS[ev].venue || '', name: String(me[1]), ticket: String(me[22]), role: String(me[20]), teamName: String(me[11]), team: team,
     payment: String(me[18]), university: String(me[5]), faculty: String(me[6]), track: String(me[8]) });
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -266,13 +266,33 @@ function mailTicket_(r) {
   const to = String(r[COL_EMAIL - 1]), ticket = String(r[COL_TICKET - 1]), name = String(r[1]);
   if (!MAIL_LIVE) return { sent: false, stamp: 'TEST MODE (not sent)', text: 'TEST MODE - not sent' };
   if (MailApp.getRemainingDailyQuota() < 1) return { sent: false, stamp: '', text: 'NOT SENT - daily email quota reached' };
-  const ar = String(r[13]) === 'ar', link = SITE + 'login.html', qr = qrBlob_(ticket, ticket + '.gif');
-  const subject = ar ? "تذكرتك في Let's Embark V" : "Your ticket — Let's Embark V";
-  const body = ar
-    ? '<div dir="rtl" style="font-family:Arial,sans-serif"><p>أهلا ' + esc_(name) + '،</p><p>تم تأكيد دفعك وتسجيلك في <b>Let\'s Embark V</b>.</p><p>كود التذكرة: <b style="font-size:20px">' + ticket + '</b></p><p><img src="cid:qr" width="200" alt="QR"></p><p>ادخل بالإيميل ده والكود من هنا: <a href="' + link + '">' + link + '</a></p></div>'
-    : '<div style="font-family:Arial,sans-serif"><p>Hi ' + esc_(name) + ',</p><p>Your payment is verified and you are registered for <b>Let\'s Embark V</b>.</p><p>Ticket code: <b style="font-size:20px">' + ticket + '</b></p><p><img src="cid:qr" width="200" alt="QR"></p><p>Log in with this email and the code: <a href="' + link + '">' + link + '</a></p></div>';
-  MailApp.sendEmail({ to: to, subject: subject, htmlBody: body, name: 'IEEE BUB SB', inlineImages: { qr: qr }, attachments: [qr] });
+  const ar = String(r[13]) === 'ar', qr = qrBlob_(ticket, ticket + '.gif');
+  const ev = EVENTS[Object.keys(EVENTS)[0]], evName = Object.keys(EVENTS)[0];
+  const subject = ar ? 'تذكرتك في ' + evName : 'Your ticket — ' + evName;
+  const html = ticketEmailHtml_({ event: evName, kind: ev.kind, name: name, ticket: ticket, date: ev.date, venue: ev.venue,
+    university: String(r[5]), track: String(r[8]), team: (r[11] ? r[11] + ' · ' : '') + r[20], ar: ar });
+  MailApp.sendEmail({ to: to, subject: subject, htmlBody: html, name: 'IEEE BUB SB', inlineImages: { qr: qr }, attachments: [qr] });
   return { sent: true, stamp: new Date().toISOString(), text: 'SENT' };
+}
+
+// Ticket "D" (portrait pass) as a table-based HTML email: works in Gmail/Outlook/phones. Public logo images are served by the site.
+function ticketEmailHtml_(t) {
+  const L = t.ar
+    ? { tk: 'تذكرة', date: 'التاريخ', venue: 'المكان', uni: 'الجامعة', track: 'المجال', team: 'الفريق', ok: 'تم التأكيد', hint: 'وريها للستاف على الباب (QR أو الكود). التذكرة شخصية.', login: 'شوف تذكرتك في الموقع' }
+    : { tk: 'Ticket', date: 'Date', venue: 'Venue', uni: 'University', track: 'Track', team: 'Team', ok: 'VERIFIED', hint: 'Show this QR (or the code) to the staff at the door. The ticket is personal.', login: 'View your ticket on the site' };
+  const fld = function (k, v) { return v ? '<td style="padding:0 12px 14px 0;vertical-align:top"><div style="font:600 11px Arial,sans-serif;letter-spacing:2px;color:#80DAF1;text-transform:uppercase">' + esc_(k) + '</div><div style="font:600 16px Arial,sans-serif;color:#ffffff">' + esc_(v) + '</div></td>' : ''; };
+  return '<div style="background:#e9eef3;padding:24px 0"><table role="presentation" width="480" align="center" cellpadding="0" cellspacing="0" style="width:100%;max-width:480px;background:#002855;border-radius:28px;overflow:hidden;color:#ffffff;font-family:Arial,sans-serif">'
+    + '<tr><td style="padding:28px 32px 0"><table role="presentation" width="100%"><tr><td><img src="' + SITE + 'assets/ieee-white.png" height="46" alt="IEEE Benha Student Branch" style="display:block;border:0"></td><td align="right"><img src="' + SITE + 'assets/grow-white.png" height="40" alt="Grow Beyond" style="display:block;border:0"></td></tr></table></td></tr>'
+    + '<tr><td style="padding:26px 32px 0"><div style="font:700 12px Arial,sans-serif;letter-spacing:3px;color:#FFD100;text-transform:uppercase">' + esc_(t.kind) + ' · ' + L.tk + '</div>'
+    + '<div style="font:400 52px/1.05 Impact,\'Arial Narrow\',Arial,sans-serif;text-transform:uppercase;margin-top:6px;color:#ffffff">' + esc_(t.event) + '</div>'
+    + '<div style="font:700 24px Arial,sans-serif;margin-top:16px;color:#ffffff">' + esc_(t.name) + '</div></td></tr>'
+    + '<tr><td style="padding:22px 32px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:22px"><tr><td align="center" style="padding:22px">'
+    + '<img src="cid:qr" width="220" height="220" alt="QR ' + esc_(t.ticket) + '" style="display:block;border:0">'
+    + '<div style="font:900 26px Arial,sans-serif;letter-spacing:4px;color:#002855;margin-top:10px">' + esc_(t.ticket) + '</div>'
+    + '<div style="display:inline-block;margin-top:10px;background:#002855;color:#FFD100;font:700 12px Arial,sans-serif;letter-spacing:3px;padding:7px 18px;border-radius:20px">● ' + L.ok + '</div></td></tr></table></td></tr>'
+    + '<tr><td style="padding:24px 32px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' + fld(L.date, t.date) + fld(L.venue, t.venue) + '</tr><tr>' + fld(L.uni, t.university) + fld(L.track, t.track) + '</tr><tr>' + fld(L.team, t.team) + '</tr></table></td></tr>'
+    + '<tr><td style="padding:0 32px 22px;font:13px/1.5 Arial,sans-serif;color:#BFC9D5" ' + (t.ar ? 'dir="rtl"' : '') + '>' + L.hint + ' <a href="' + SITE + 'login.html" style="color:#FFD100">' + L.login + '</a></td></tr>'
+    + '<tr><td style="background:#FFD100;height:12px;line-height:12px;font-size:0">&nbsp;</td></tr></table></div>';
 }
 
 // ── QR (generated here, nothing is sent to any outside QR service) ──
