@@ -42,7 +42,7 @@ function doPost(e) {
       else {
         ref = String(d.payRef || '').replace(/\s+/g, '');
         if (!/^[A-Za-z0-9]{6,30}$/.test(ref) || !d.receiptData) return json_({ ok: false, error: 'payment' });
-        status = 'Pending verification';
+        status = 'Pending';
         receipt = saveReceipt_(d);
       }
     }

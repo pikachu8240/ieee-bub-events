@@ -15,7 +15,7 @@ const ALLOWED_EVENTS = Object.keys(EVENTS);
 const PAY_METHODS = ['InstaPay', 'Vodafone Cash', 'Cash at venue'];
 const MAX_TEAM = 5; // keep in sync with MAX_TEAM in reg-form.js
 // Receipts go to Drive: <event name> / Payments
-const HEADERS = ['Timestamp','Full name','National ID','Phone','Email','University','Faculty','Level','Track','Background','Team status','Team name','IEEE BUB member','Language','Fee (EGP)','Payment method','Payment reference','Receipt','Payment status','Team ID','Role','Team size','Ticket ID'];
+const HEADERS = ['Timestamp','Full name','National ID','Phone','Email','University','Faculty','Level','Track','Background','Team status','Team name','IEEE BUB member','Language','Fee (EGP)','Payment method','Payment reference','Receipt','Payment status','Team ID','Role','Team size','Ticket ID','Email sent'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -44,7 +44,7 @@ function doPost(e) {
       else {
         ref = String(d.payRef || '').replace(/\s+/g, '');
         if (!/^[A-Za-z0-9]{6,30}$/.test(ref) || !d.receiptData) return json_({ ok: false, error: 'payment' });
-        status = 'Pending verification';
+        status = 'Pending';
         receipt = saveReceipt_(d);
       }
     }
@@ -187,3 +187,64 @@ function login_(d) {
     payment: String(me[18]), university: String(me[5]), faculty: String(me[6]), track: String(me[8]) });
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+// ───────────── Payment status → confirmation email ─────────────
+const STATUSES = ['Pending', 'Verified', 'Rejected', 'Covered by team leader', 'Pay at venue', 'Free'];
+// SAFETY SWITCH: while false, choosing "Verified" sends NOTHING (it only logs "TEST MODE" in Email Log).
+// Set to true only after the email text is approved.
+const MAIL_LIVE = false;
+const SITE = 'https://pikachu8240.github.io/ieee-bub-events/';
+const COL_STATUS = 19, COL_EMAIL = 5, COL_TEAM = 20, COL_TICKET = 23, COL_SENT = 24;
+
+// Run ONCE from the editor (after authorize): adds the Payment status dropdown + the edit trigger + the Email Log tab.
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = sheet_(Object.keys(EVENTS)[0]);
+  sh.getRange(2, COL_STATUS, 2000, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(STATUSES, true).setAllowInvalid(false).build());
+  sh.getRange(1, COL_SENT).setValue('Email sent').setFontWeight('bold').setBackground('#002855').setFontColor('#FFD100');
+  if (!ss.getSheetByName('Email Log')) {
+    const lg = ss.insertSheet('Email Log'); lg.appendRow(['Time', 'To', 'Ticket', 'Result']); lg.setFrozenRows(1);
+  }
+  const has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'onStatusEdit'; });
+  if (!has) ScriptApp.newTrigger('onStatusEdit').forSpreadsheet(ss).onEdit().create();
+}
+
+function onStatusEdit(e) {
+  try {
+    if (!e || !e.range) return;
+    const sh = e.range.getSheet();
+    if (sh.getName() !== TAB || e.range.getColumn() !== COL_STATUS || e.range.getNumRows() !== 1) return;
+    if (String(e.value) !== 'Verified') return;
+    const row = e.range.getRow();
+    if (row < 2) return;
+    const last = sh.getLastRow(), all = sh.getRange(2, 1, last - 1, COL_SENT).getValues();
+    const me = all[row - 2], teamId = me[COL_TEAM - 1];
+    // the person, plus the rest of their team if they have one
+    const targets = [];
+    all.forEach(function (r, i) { if (i + 2 === row || (teamId && r[COL_TEAM - 1] === teamId)) targets.push({ row: i + 2, r: r }); });
+    targets.forEach(function (t) {
+      if (t.r[COL_SENT - 1]) return; // already emailed
+      const res = sendTicket_(t.r);
+      sh.getRange(t.row, COL_SENT).setValue(res.stamp);
+      log_(String(t.r[COL_EMAIL - 1]), String(t.r[COL_TICKET - 1]), res.text);
+    });
+  } catch (x) { log_('', '', 'ERROR ' + x); }
+}
+
+function sendTicket_(r) {
+  const to = String(r[COL_EMAIL - 1]), ticket = String(r[COL_TICKET - 1]), name = String(r[1]);
+  if (!MAIL_LIVE) return { stamp: 'TEST MODE (not sent)', text: 'TEST MODE - not sent' };
+  if (MailApp.getRemainingDailyQuota() < 1) return { stamp: '', text: 'NOT SENT - daily email quota reached' };
+  const ar = String(r[13]) === 'ar';
+  const link = SITE + 'login.html';
+  const subject = ar ? "تم تأكيد تسجيلك في Let's Embark V" : "Your registration is confirmed — Let's Embark V";
+  const body = ar
+    ? '<div dir="rtl" style="font-family:Arial,sans-serif"><p>أهلا ' + esc_(name) + '،</p><p>تم تأكيد دفعك وتسجيلك في <b>Let\'s Embark V</b>.</p><p>كود التذكرة: <b style="font-size:20px">' + ticket + '</b></p><p>ادخل من هنا بالإيميل ده والكود عشان تشوف تذكرتك وQR: <a href="' + link + '">' + link + '</a></p><p>ده إيميل تأكيد تسجيل من IEEE Benha University Student Branch.</p></div>'
+    : '<div style="font-family:Arial,sans-serif"><p>Hi ' + esc_(name) + ',</p><p>Your payment is verified and you are registered for <b>Let\'s Embark V</b>.</p><p>Your ticket code: <b style="font-size:20px">' + ticket + '</b></p><p>Log in with this email and the code to see your ticket and QR: <a href="' + link + '">' + link + '</a></p><p>This is a registration confirmation from IEEE Benha University Student Branch.</p></div>';
+  MailApp.sendEmail({ to: to, subject: subject, htmlBody: body, name: 'IEEE BUB SB' });
+  return { stamp: new Date().toISOString(), text: 'SENT' };
+}
+function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function log_(to, ticket, result) {
+  const lg = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Email Log');
+  if (lg) lg.appendRow([new Date().toISOString(), to, ticket, result]);
+}

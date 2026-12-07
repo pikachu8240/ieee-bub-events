@@ -6,6 +6,8 @@ const SRC = 'https://raw.githubusercontent.com/pikachu8240/ieee-bub-events/main/
 
 function doPost(e) { return run_('doPost', e); }
 function doGet(e)  { return run_('doGet', e); }
+function onStatusEdit(e) { return run_('onStatusEdit', e); } // installable edit trigger (created by setup)
+function setup() { return run_('setup'); } // run ONCE after authorize: dropdown + trigger + Email Log
 
 function run_(fn, e) {
   const cache = CacheService.getScriptCache();
