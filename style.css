@@ -64,7 +64,18 @@ footer{padding:28px 0 32px;background:transparent;text-align:center;color:var(--
 .soc a:hover{background:rgba(255,209,0,.9);border-color:var(--accent);transform:translateY(-3px)}
 .soc svg{width:21px;height:21px;fill:var(--text);transition:.2s}
 .soc a:hover svg{fill:var(--accent-text)}
-@media(max-width:760px){.bar{height:auto;min-height:60px;flex-wrap:wrap;padding:8px 12px;border-radius:28px}.logo img{height:44px}.right{flex-wrap:wrap;justify-content:flex-end;gap:6px}nav a{padding:8px 13px;font-size:.92rem}.dd>button{height:40px;padding:0 14px;font-size:.88rem}.page-head{padding-top:170px}}
+@media(max-width:760px){
+ header{top:8px;padding:0 10px}
+ .bar{height:auto;min-height:0;padding:8px 12px 10px;border-radius:26px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"logo lang" "nav nav";align-items:center;gap:8px 10px}
+ .logo{grid-area:logo}.logo img{height:38px}
+ .right{display:contents}
+ .dd{grid-area:lang;justify-self:end}
+ .dd>button{height:36px;padding:0 12px;font-size:.84rem}
+ nav{grid-area:nav;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(255,255,255,.05);border-radius:999px;padding:3px}
+ nav a{padding:9px 4px;font-size:.84rem;text-align:center;border-radius:999px}
+ .page-head{padding-top:148px}
+}
+@media(max-width:380px){nav a{font-size:.78rem;padding:8px 2px}.logo img{height:34px}}
 /* Hero in the attendance-site style */
 .hero{position:relative;overflow:hidden;min-height:100vh;min-height:100svh;display:grid;place-items:center;text-align:center;padding:150px 20px 30px;
   color:#fff}
