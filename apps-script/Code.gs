@@ -3,7 +3,9 @@
  * Bound to the registration Google Sheet (Extensions → Apps Script).
  * The sheet stays PRIVATE; this script only appends rows and never returns sheet data.
  */
-const SHEET_NAME = 'Registrations';
+// One tab per event, named exactly like the event. To open registration for a new event, add its name here
+// and send the same name from the page (EVENT_NAME in register.js). The tab is created automatically.
+const ALLOWED_EVENTS = ["Let's Embark V"];
 const HEADERS = ['Timestamp','Full name','National ID','Phone','Email','Faculty','Level','Track','Background','Team status','Team name','IEEE BUB member','Language'];
 
 function doPost(e) {
@@ -14,7 +16,7 @@ function doPost(e) {
     const err = validate_(d);
     if (err) return json_({ ok: false, error: err });
 
-    const sh = sheet_();
+    const sh = sheet_(String(d.event));
     const ids = sh.getLastRow() > 1 ? sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues().flat().map(String) : [];
     if (ids.indexOf(String(d.nationalId)) !== -1) return json_({ ok: false, error: 'duplicate' });
 
@@ -36,6 +38,7 @@ function doGet() { return json_({ ok: true, status: 'alive' }); }
 
 function validate_(d) {
   if (!d || String(d.website || '') !== '') return 'invalid';
+  if (ALLOWED_EVENTS.indexOf(String(d.event)) === -1) return 'invalid';
   if (!/^[23]\d{13}$/.test(String(d.nationalId))) return 'invalid';
   if (!/^01[0125]\d{8}$/.test(String(d.phone))) return 'invalid';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(d.email))) return 'invalid';
@@ -47,11 +50,15 @@ function clean_(v) {
   v = String(v == null ? '' : v).trim().slice(0, 200);
   return /^[=+\-@]/.test(v) ? "'" + v : v;
 }
-function sheet_() {
+function sheet_(event) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(SHEET_NAME);
-  if (!sh) { sh = ss.insertSheet(SHEET_NAME); }
-  if (sh.getLastRow() === 0) { sh.appendRow(HEADERS); sh.setFrozenRows(1); }
+  const name = event.replace(/[\[\]*?:\/\\]/g, ' ').slice(0, 99);
+  let sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); }
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(HEADERS); sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#002855').setFontColor('#FFD100');
+  }
   return sh;
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }

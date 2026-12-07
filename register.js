@@ -1,5 +1,6 @@
 // Paste the Apps Script Web App URL (ends with /exec) here after deploying apps-script/Code.gs
 const API_URL="";
+const EVENT_NAME="Let's Embark V"; // must match a name in ALLOWED_EVENTS in apps-script/Code.gs (one sheet tab per event)
 const M={
  en:{req:"Please fill in this field.",id:"National ID must be exactly 14 digits.",phone:"Enter a valid Egyptian mobile number (11 digits).",email:"Enter a valid email.",name:"Enter your full name.",consent:"Please accept to continue.",
   sending:"Sending…",ok:"You're registered! We'll contact you soon.",dup:"This national ID is already registered.",fail:"Something went wrong. Please try again.",nourl:"Registration isn't open yet."},
@@ -31,7 +32,7 @@ form.addEventListener("submit",async ev=>{
   if(!API_URL){msg.className="msg err";msg.textContent=L().nourl;return}
   btn.disabled=true;msg.textContent=L().sending;
   try{
-    const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...d,lang:document.documentElement.lang})});
+    const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...d,event:EVENT_NAME,lang:document.documentElement.lang})});
     const j=await r.json();
     if(j.ok){msg.className="msg ok";msg.textContent=L().ok;form.reset()}
     else if(j.error==="duplicate"){msg.className="msg err";msg.textContent=L().dup;form.elements.nationalId.classList.add("bad")}

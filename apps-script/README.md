@@ -1,6 +1,6 @@
 # Registration backend setup (Google Apps Script)
 
-1. Create a **private** Google Sheet for registrations (any name).
+1. Open the private sheet "IEEE BUB Events — Registrations (PRIVATE)" in Drive (one tab per event, named after the event).
 2. Extensions → Apps Script → paste `Code.gs` → Save.
 3. Deploy → New deployment → type **Web app**:
    - Execute as: **Me**
