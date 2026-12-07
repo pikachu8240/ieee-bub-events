@@ -1,9 +1,9 @@
 const T={
- en:{home:"Home",events:"Events",about:"About",tagline:"IEEE BUB SB · Season 2026 – 2027",browse:"Browse Events",
+ en:{home:"Home",events:"Events",about:"About",tagline:"Season 2026 – 2027",era:"A new era begins",own:"We Own The Future",browse:"Browse Events",
   aboutT:"About us",aboutP:"IEEE Benha University Student Branch brings students together through technical events, workshops, and competitions. Season 2026–2027: Grow Beyond.",
   upT:"Upcoming Events",upP:"Pick an event and register in under a minute.",copy:"© 2026 IEEE Benha University Student Branch",
   open:"Register now",soon:"Coming soon",closed:"Registration closed",tba:"TBA",th:{dark:"Dark",light:"Light",mono:"Black & white"},lang:"English"},
- ar:{home:"الرئيسية",events:"الفعاليات",about:"من نحن",tagline:"IEEE BUB SB · موسم 2026 – 2027",browse:"تصفح الفعاليات",
+ ar:{home:"الرئيسية",events:"الفعاليات",about:"من نحن",tagline:"موسم 2026 – 2027",era:"عصر جديد يبدأ",own:"We Own The Future",browse:"تصفح الفعاليات",
   aboutT:"من نحن",aboutP:"الفرع الطلابي لـ IEEE جامعة بنها بيجمع الطلاب في فعاليات وورش ومسابقات تقنية. موسم 2026–2027: Grow Beyond.",
   upT:"الفعاليات القادمة",upP:"اختار الفعالية وسجّل في أقل من دقيقة.",copy:"© 2026 IEEE الفرع الطلابي لجامعة بنها",
   open:"سجّل الآن",soon:"قريبًا",closed:"التسجيل مقفول",tba:"يُعلن لاحقًا",th:{dark:"داكن",light:"فاتح",mono:"أبيض وأسود"},lang:"العربية"}
