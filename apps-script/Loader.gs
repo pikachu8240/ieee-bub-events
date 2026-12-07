@@ -21,5 +21,11 @@ function run_(fn, e) {
   return new Function(code + '\nreturn ' + fn + ';')()(e);
 }
 
-// Run once from the editor so Google asks for the permissions (sheet access + external requests).
-function authorize() { SpreadsheetApp.getActiveSpreadsheet(); UrlFetchApp.fetch(SRC); DriveApp.getRootFolder(); /* Drive access = payment receipts */ }
+// Run ONCE from the editor: Google asks for every permission now (Sheets, Drive, email, web requests),
+// so later changes to Code.gs on GitHub never need re-authorizing. Scopes are fixed in appsscript.json.
+function authorize() {
+  SpreadsheetApp.getActiveSpreadsheet();
+  DriveApp.getRootFolder();
+  MailApp.getRemainingDailyQuota();
+  UrlFetchApp.fetch(SRC);
+}
