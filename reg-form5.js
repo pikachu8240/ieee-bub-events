@@ -9,13 +9,13 @@ const M={
  en:{req:"Please fill in this field.",id:"Enter a valid 14-digit Egyptian national ID.",phone:"Phone must be 11 digits and start with 010, 011, 012 or 015.",email:"Enter a valid email like name@example.com.",name:"Enter the full name in letters only (at least two names).",facOther:"Enter the faculty name.",consent:"Please accept to continue.",
   teamName:"Enter your team name.",size:"Choose the team size.",dupIn:"This national ID is repeated in the form.",
   pay:"Choose a payment method.",ref:"Enter the reference number exactly as shown (6-30 letters/digits, no spaces).",rcpt:"Attach a screenshot of the receipt.",big:"Receipt must be an image.",
-  sending:"Sending…",tk:"Your ticket code(s), save them to log in with your email:",ok:"You're registered! We'll contact you soon.",dup:"This national ID is already registered:",fail:"Something went wrong. Please try again.",nourl:"Registration isn't open yet.",
+  sending:"Sending…",tk:"Your ticket code(s), save them to log in with your email:",ok:"You're registered! We'll verify your payment and email you your ticket.",dup:"This national ID is already registered:",fail:"Something went wrong. Please try again.",nourl:"Registration isn't open yet.",
   cont:"Continue",submit:"Submit registration",step:"Step",of:"of",s_details:"Your details",s_team:"Team members",s_pay:"Payment",
   fee:"Fee per person:",total:"Total",egp:"EGP",member:"Member",pinfoT:"Transfer",pinfoTo:"to",pinfoThen:", then attach the receipt.",cash:"You will pay at the venue."},
  ar:{req:"من فضلك املا الحقل ده.",id:"اكتب رقم قومي مصري صحيح من 14 رقم.",phone:"الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.",email:"اكتب بريد إلكتروني صحيح زي name@example.com.",name:"اكتب الاسم بالكامل بحروف فقط (اسمين على الأقل).",facOther:"اكتب اسم الكلية.",consent:"لازم توافق علشان تكمل.",
   teamName:"اكتب اسم الفريق.",size:"اختار عدد أفراد الفريق.",dupIn:"الرقم القومي ده مكرر في الفورم.",
   pay:"اختار طريقة الدفع.",ref:"اكتب رقم المرجع زي ما هو ظاهر (من 6 لـ 30 حرف أو رقم من غير مسافات).",rcpt:"ارفق صورة الإيصال.",big:"الإيصال لازم يكون صورة.",
-  sending:"جاري الإرسال…",tk:"كود التذكرة (احفظه عشان تدخل بيه بالإيميل):",ok:"اتسجلت بنجاح! هنتواصل معاك قريب.",dup:"الرقم القومي ده متسجل قبل كده:",fail:"حصلت مشكلة. جرّب تاني.",nourl:"التسجيل لسه مفتحش.",
+  sending:"جاري الإرسال…",tk:"كود التذكرة (احفظه عشان تدخل بيه بالإيميل):",ok:"اتسجلت بنجاح! هنراجع الدفع وهيوصلك إيميل بالتذكرة.",dup:"الرقم القومي ده متسجل قبل كده:",fail:"حصلت مشكلة. جرّب تاني.",nourl:"التسجيل لسه مفتحش.",
   cont:"متابعة",submit:"إرسال التسجيل",step:"الخطوة",of:"من",s_details:"بياناتك",s_team:"أعضاء الفريق",s_pay:"الدفع",
   fee:"الرسوم للفرد:",total:"الإجمالي",egp:"جنيه",member:"العضو",pinfoT:"حوّل",pinfoTo:"على",pinfoThen:"، وبعدها ارفق الإيصال.",cash:"هتدفع في المكان يوم الفعالية."}
 };
@@ -181,7 +181,7 @@ async function send(){
     if(FEE>0&&d.payMethod!=="Cash at venue")d.receiptData=await shrink(form.elements.receipt.files[0]);
     const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d)});
     const j=await r.json();
-    if(j.ok){msg.className="msg ok";msg.textContent=L().ok+(j.tickets?" "+L().tk+" "+j.tickets.map((c,i)=>(i?(d.members[i-1].name+": "):"")+c).join(" · "):"");form.reset();document.querySelectorAll("#members .member").forEach(b=>b.remove());$("#teamFields").hidden=true;form.querySelectorAll("select").forEach(s=>s.dispatchEvent(new Event("change")));document.dispatchEvent(new Event("rendered"));idx=0;paint()}
+    if(j.ok){msg.className="msg ok";msg.textContent=L().ok;form.reset();document.querySelectorAll("#members .member").forEach(b=>b.remove());$("#teamFields").hidden=true;form.querySelectorAll("select").forEach(s=>s.dispatchEvent(new Event("change")));document.dispatchEvent(new Event("rendered"));idx=0;paint()}
     else if(j.error==="duplicate"){msg.className="msg err";msg.textContent=L().dup+" "+(j.id||"")}
     else if(j.error==="payment"){msg.className="msg err";msg.textContent=L().pay}
     else throw new Error(j.error);

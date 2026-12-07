@@ -8,14 +8,14 @@
 // and send the same name from the page (EVENT_NAME in reg-form.js). The tab is created automatically.
 // fee = registration fee in EGP (0 = free). The server trusts ONLY this value, never the page.
 // prefix = ticket code prefix (e.g. LEV-001).
-const EVENTS = { "Let's Embark V": { fee: 100, prefix: 'LEV' } };
+const EVENTS = { "Let's Embark V": { fee: 100, prefix: 'LEV', sheetId: '1T5vxh3h9ucZxbMlpJXLvJcpxn0SPIhUJGc7dEjnfpw0' } };
 const TAB = 'Registrations';
 const MAIN_ID = '1ncebXTDvjCxv5LHcamtlfsGnJgzmKwkzjHqJ5bg0XKo'; // IEEE BUB Events (main dashboard)
 const ALLOWED_EVENTS = Object.keys(EVENTS);
 const PAY_METHODS = ['InstaPay', 'Vodafone Cash', 'Cash at venue'];
 const MAX_TEAM = 5; // keep in sync with MAX_TEAM in reg-form.js
 // Receipts go to Drive: <event name> / Payments
-const HEADERS = ['Timestamp','Full name','National ID','Phone','Email','University','Faculty','Level','Track','Background','Team status','Team name','IEEE BUB member','Language','Fee (EGP)','Payment method','Payment reference','Receipt','Payment status','Team ID','Role','Team size','Ticket ID','Email sent'];
+const HEADERS = ['Timestamp','Full name','National ID','Phone','Email','University','Faculty','Level','Track','Background','Team status','Team name','IEEE BUB member','Language','Fee (EGP)','Payment method','Payment reference','Receipt','Payment status','Team ID','Role','Team size','Ticket ID','QR code','Send ticket','Email sent'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -52,10 +52,6 @@ function doPost(e) {
     const isTeam = d.team === 'I have a team';
     const teamId = isTeam ? 'T-' + Utilities.getUuid().slice(0, 6).toUpperCase() : '';
     const ts = new Date().toISOString();
-    let n = 0;
-        if (sh.getLastRow() > 1) sh.getRange(2, 23, sh.getLastRow() - 1, 1).getValues().flat().forEach(function (t) { const m = /-(\d+)$/.exec(String(t)); if (m) n = Math.max(n, Number(m[1])); });
-    const prefix = EVENTS[String(d.event)].prefix;
-    const tickets = people.map(function (_, i) { return prefix + '-' + ('000' + (n + i + 1)).slice(-3); });
     const rows = people.map(function (p, i) {
       const lead = i === 0;
       return [
@@ -64,7 +60,7 @@ function doPost(e) {
         lead ? clean_(d.team) : 'Member of team', isTeam ? clean_(d.teamName) : '', lead ? clean_(d.member) : '', clean_(d.lang),
         lead ? total : 0, lead ? method : '', lead ? ref : '', lead ? receipt : '',
         lead ? status : (total > 0 ? 'Covered by team leader' : 'Free'),
-        teamId, isTeam ? (lead ? 'Leader' : 'Member') : 'Solo', isTeam ? size : 1, tickets[i]
+        teamId, isTeam ? (lead ? 'Leader' : 'Member') : 'Solo', isTeam ? size : 1, '', '', '', ''
       ];
     });
     const start = sh.getLastRow() + 1;
@@ -72,7 +68,7 @@ function doPost(e) {
     range.setNumberFormat('@'); // keep IDs / phones as text
     range.setValues(rows);
     try { updateMain_(String(d.event), sh); } catch (_) {}
-    return json_({ ok: true, ticket: tickets[0], tickets: tickets });
+    return json_({ ok: true });
   } catch (x) {
     return json_({ ok: false, error: 'server' });
   } finally {
@@ -133,7 +129,7 @@ function saveReceipt_(d) {
     const who = String(d.name || '').replace(/[^\p{L}\p{N} ]/gu, '').trim().slice(0, 40);
     const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', who + ' - ' + d.nationalId + ' - ' + new Date().toISOString().slice(0, 10) + '.jpg');
     // Receipts go next to the event's sheet: <IEEE BUB Events> / <event> / Payments
-    const parents = DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId()).getParents();
+    const parents = DriveApp.getFileById(sheet_(String(d.event)).getParent().getId()).getParents();
     const eventFolder = parents.hasNext() ? parents.next() : getFolder_(DriveApp.getRootFolder(), String(d.event));
     return getFolder_(eventFolder, 'Payments').createFile(blob).getUrl();
   } catch (x) { return 'upload failed'; }
@@ -143,7 +139,9 @@ function getFolder_(parent, name) {
   return it.hasNext() ? it.next() : parent.createFolder(name);
 }
 function sheet_(event) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet(); // this script is bound to the event's own sheet
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  // bound to the event's own sheet -> use it; (legacy: bound to the main sheet -> open the event sheet by id)
+  const ss = active.getId() === EVENTS[event].sheetId || !EVENTS[event].sheetId ? active : SpreadsheetApp.openById(EVENTS[event].sheetId);
   let sh = ss.getSheetByName(TAB);
   if (!sh) { sh = ss.insertSheet(TAB); }
   if (sh.getLastRow() === 0) {
@@ -160,7 +158,7 @@ function updateMain_(event, sh) {
   const data = last > 1 ? sh.getRange(2, 1, last - 1, 13).getValues() : [];
   const unis = {}; let members = 0;
   data.forEach(function (r) { if (r[5]) unis[r[5]] = 1; if (String(r[12]) === 'Yes') members++; });
-  const url = SpreadsheetApp.getActiveSpreadsheet().getUrl();
+  const url = sh.getParent().getUrl();
   let row = 0;
   const names = main.getRange(8, 1, 60, 1).getValues().flat();
   for (let i = 0; i < names.length; i++) { if (names[i] === event) { row = 8 + i; break; } if (names[i] === '' && !row) { row = 8 + i; main.getRange(row, 1).setValue(event); break; } }
@@ -180,7 +178,8 @@ function login_(d) {
   const sh = sheet_(ev), last = sh.getLastRow();
   if (last < 2) return json_({ ok: false, error: 'notfound' });
   const rows = sh.getRange(2, 1, last - 1, HEADERS.length).getValues();
-  const me = rows.filter(function (r) { return String(r[22]).toUpperCase() === code && String(r[4]).trim().toLowerCase() === email; })[0];
+  // A ticket exists only after the payment was verified, so only verified people can log in.
+  const me = rows.filter(function (r) { return String(r[22]) !== '' && String(r[22]).toUpperCase() === code && String(r[4]).trim().toLowerCase() === email; })[0];
   if (!me) return json_({ ok: false, error: 'notfound' });
   const team = me[19] ? rows.filter(function (r) { return r[19] === me[19]; }).map(function (r) { return String(r[1]); }) : [];
   return json_({ ok: true, event: ev, name: String(me[1]), ticket: String(me[22]), role: String(me[20]), teamName: String(me[11]), team: team,
@@ -188,19 +187,22 @@ function login_(d) {
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-// ───────────── Payment status → confirmation email ─────────────
+// ───────────── Verified → ticket + QR → "Send ticket" → email ─────────────
 const STATUSES = ['Pending', 'Verified', 'Rejected', 'Covered by team leader', 'Pay at venue', 'Free'];
-// SAFETY SWITCH: while false, choosing "Verified" sends NOTHING (it only logs "TEST MODE" in Email Log).
-// Set to true only after the email text is approved.
+const ACTIONS = ['Ready', 'Send', 'Sent'];
+// SAFETY SWITCH: while false, "Send" sends NOTHING (it only logs "TEST MODE" in Email Log). Set true after the email design is approved.
 const MAIL_LIVE = false;
 const SITE = 'https://pikachu8240.github.io/ieee-bub-events/';
-const COL_STATUS = 19, COL_EMAIL = 5, COL_TEAM = 20, COL_TICKET = 23, COL_SENT = 24;
+const QR_SRC = 'https://raw.githubusercontent.com/pikachu8240/ieee-bub-events/main/assets/qrcode.js';
+const COL_STATUS = 19, COL_EMAIL = 5, COL_TEAM = 20, COL_TICKET = 23, COL_QR = 24, COL_ACTION = 25, COL_SENT = 26;
 
-// Run ONCE from the editor (after authorize): adds the Payment status dropdown + the edit trigger + the Email Log tab.
+function evSheet_() { return sheet_(Object.keys(EVENTS)[0]); }
+
+// Run ONCE from the editor (after authorize): dropdowns + edit trigger + Email Log tab.
 function setup() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = sheet_(Object.keys(EVENTS)[0]);
+  const sh = evSheet_(), ss = sh.getParent();
   sh.getRange(2, COL_STATUS, 2000, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(STATUSES, true).setAllowInvalid(false).build());
-  sh.getRange(1, COL_SENT).setValue('Email sent').setFontWeight('bold').setBackground('#002855').setFontColor('#FFD100');
+  sh.getRange(2, COL_ACTION, 2000, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(ACTIONS, true).setAllowInvalid(false).build());
   if (!ss.getSheetByName('Email Log')) {
     const lg = ss.insertSheet('Email Log'); lg.appendRow(['Time', 'To', 'Ticket', 'Result']); lg.setFrozenRows(1);
   }
@@ -209,42 +211,87 @@ function setup() {
 }
 
 function onStatusEdit(e) {
+  const lock = LockService.getScriptLock();
   try {
     if (!e || !e.range) return;
-    const sh = e.range.getSheet();
-    if (sh.getName() !== TAB || e.range.getColumn() !== COL_STATUS || e.range.getNumRows() !== 1) return;
-    if (String(e.value) !== 'Verified') return;
-    const row = e.range.getRow();
-    if (row < 2) return;
-    const last = sh.getLastRow(), all = sh.getRange(2, 1, last - 1, COL_SENT).getValues();
-    const me = all[row - 2], teamId = me[COL_TEAM - 1];
-    // the person, plus the rest of their team if they have one
-    const targets = [];
-    all.forEach(function (r, i) { if (i + 2 === row || (teamId && r[COL_TEAM - 1] === teamId)) targets.push({ row: i + 2, r: r }); });
-    targets.forEach(function (t) {
-      if (t.r[COL_SENT - 1]) return; // already emailed
-      const res = sendTicket_(t.r);
-      sh.getRange(t.row, COL_SENT).setValue(res.stamp);
-      log_(String(t.r[COL_EMAIL - 1]), String(t.r[COL_TICKET - 1]), res.text);
-    });
+    const sh = e.range.getSheet(), col = e.range.getColumn(), row = e.range.getRow();
+    if (sh.getName() !== TAB || row < 2 || e.range.getNumRows() !== 1) return;
+    const v = String(e.value || '');
+    if (col === COL_STATUS && v === 'Verified') { lock.waitLock(20000); issueTickets_(sh, row); }
+    else if (col === COL_ACTION && v === 'Send') { lock.waitLock(20000); sendTickets_(sh, row); }
   } catch (x) { log_('', '', 'ERROR ' + x); }
+  finally { try { lock.releaseLock(); } catch (_) {} }
 }
 
-function sendTicket_(r) {
+// rows of the same team (or just this row)
+function group_(sh, row) {
+  const all = sh.getRange(2, 1, sh.getLastRow() - 1, HEADERS.length).getValues();
+  const teamId = all[row - 2][COL_TEAM - 1], out = [];
+  all.forEach(function (r, i) { if (i + 2 === row || (teamId && r[COL_TEAM - 1] === teamId)) out.push({ row: i + 2, r: r }); });
+  return { all: all, rows: out };
+}
+
+function issueTickets_(sh, row) {
+  const g = group_(sh, row);
+  let n = 0;
+  g.all.forEach(function (r) { const m = /-(\d+)$/.exec(String(r[COL_TICKET - 1])); if (m) n = Math.max(n, Number(m[1])); });
+  const prefix = EVENTS[Object.keys(EVENTS)[0]].prefix;
+  const folder = qrFolder_(sh);
+  g.rows.forEach(function (t) {
+    if (t.r[COL_TICKET - 1]) return; // already has a ticket
+    n++;
+    const ticket = prefix + '-' + ('000' + n).slice(-3), name = String(t.r[1]);
+    const blob = qrBlob_(ticket, name + ' - ' + ticket + '.gif');
+    const link = folder.createFile(blob).getUrl();
+    sh.getRange(t.row, COL_TICKET).setNumberFormat('@').setValue(ticket);
+    sh.getRange(t.row, COL_QR).setFormula('=HYPERLINK("' + link + '","QR")');
+    sh.getRange(t.row, COL_ACTION).setValue('Ready');
+  });
+}
+
+function sendTickets_(sh, row) {
+  const g = group_(sh, row);
+  g.rows.forEach(function (t) {
+    const ticket = String(t.r[COL_TICKET - 1]);
+    if (!ticket) { log_(String(t.r[COL_EMAIL - 1]), '', 'NOT SENT - no ticket yet (verify payment first)'); return; }
+    if (/^\d{4}-/.test(String(t.r[COL_SENT - 1]))) return; // already emailed
+    const res = mailTicket_(t.r);
+    sh.getRange(t.row, COL_SENT).setValue(res.stamp);
+    sh.getRange(t.row, COL_ACTION).setValue(res.sent ? 'Sent' : 'Ready');
+    log_(String(t.r[COL_EMAIL - 1]), ticket, res.text);
+  });
+}
+
+function mailTicket_(r) {
   const to = String(r[COL_EMAIL - 1]), ticket = String(r[COL_TICKET - 1]), name = String(r[1]);
-  if (!MAIL_LIVE) return { stamp: 'TEST MODE (not sent)', text: 'TEST MODE - not sent' };
-  if (MailApp.getRemainingDailyQuota() < 1) return { stamp: '', text: 'NOT SENT - daily email quota reached' };
-  const ar = String(r[13]) === 'ar';
-  const link = SITE + 'login.html';
-  const subject = ar ? "تم تأكيد تسجيلك في Let's Embark V" : "Your registration is confirmed — Let's Embark V";
+  if (!MAIL_LIVE) return { sent: false, stamp: 'TEST MODE (not sent)', text: 'TEST MODE - not sent' };
+  if (MailApp.getRemainingDailyQuota() < 1) return { sent: false, stamp: '', text: 'NOT SENT - daily email quota reached' };
+  const ar = String(r[13]) === 'ar', link = SITE + 'login.html', qr = qrBlob_(ticket, ticket + '.gif');
+  const subject = ar ? "تذكرتك في Let's Embark V" : "Your ticket — Let's Embark V";
   const body = ar
-    ? '<div dir="rtl" style="font-family:Arial,sans-serif"><p>أهلا ' + esc_(name) + '،</p><p>تم تأكيد دفعك وتسجيلك في <b>Let\'s Embark V</b>.</p><p>كود التذكرة: <b style="font-size:20px">' + ticket + '</b></p><p>ادخل من هنا بالإيميل ده والكود عشان تشوف تذكرتك وQR: <a href="' + link + '">' + link + '</a></p><p>ده إيميل تأكيد تسجيل من IEEE Benha University Student Branch.</p></div>'
-    : '<div style="font-family:Arial,sans-serif"><p>Hi ' + esc_(name) + ',</p><p>Your payment is verified and you are registered for <b>Let\'s Embark V</b>.</p><p>Your ticket code: <b style="font-size:20px">' + ticket + '</b></p><p>Log in with this email and the code to see your ticket and QR: <a href="' + link + '">' + link + '</a></p><p>This is a registration confirmation from IEEE Benha University Student Branch.</p></div>';
-  MailApp.sendEmail({ to: to, subject: subject, htmlBody: body, name: 'IEEE BUB SB' });
-  return { stamp: new Date().toISOString(), text: 'SENT' };
+    ? '<div dir="rtl" style="font-family:Arial,sans-serif"><p>أهلا ' + esc_(name) + '،</p><p>تم تأكيد دفعك وتسجيلك في <b>Let\'s Embark V</b>.</p><p>كود التذكرة: <b style="font-size:20px">' + ticket + '</b></p><p><img src="cid:qr" width="200" alt="QR"></p><p>ادخل بالإيميل ده والكود من هنا: <a href="' + link + '">' + link + '</a></p></div>'
+    : '<div style="font-family:Arial,sans-serif"><p>Hi ' + esc_(name) + ',</p><p>Your payment is verified and you are registered for <b>Let\'s Embark V</b>.</p><p>Ticket code: <b style="font-size:20px">' + ticket + '</b></p><p><img src="cid:qr" width="200" alt="QR"></p><p>Log in with this email and the code: <a href="' + link + '">' + link + '</a></p></div>';
+  MailApp.sendEmail({ to: to, subject: subject, htmlBody: body, name: 'IEEE BUB SB', inlineImages: { qr: qr }, attachments: [qr] });
+  return { sent: true, stamp: new Date().toISOString(), text: 'SENT' };
+}
+
+// ── QR (generated here, nothing is sent to any outside QR service) ──
+function loadQr_() {
+  const cache = CacheService.getScriptCache();
+  let src = cache.get('qrlib');
+  if (!src) { src = UrlFetchApp.fetch(QR_SRC).getContentText(); try { cache.put('qrlib', src, 21600); } catch (_) {} }
+  return new Function('var exports={},module={exports:exports};' + src + ';return module.exports;')();
+}
+function qrBlob_(text, filename) {
+  const q = loadQr_()(0, 'M'); q.addData(String(text)); q.make();
+  const b64 = q.createDataURL(8, 4).replace(/^data:image\/gif;base64,/, '');
+  return Utilities.newBlob(Utilities.base64Decode(b64), 'image/gif', filename);
+}
+function qrFolder_(sh) {
+  const parents = DriveApp.getFileById(sh.getParent().getId()).getParents();
+  return getFolder_(parents.hasNext() ? parents.next() : DriveApp.getRootFolder(), 'QR Codes');
 }
 function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function log_(to, ticket, result) {
-  const lg = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Email Log');
-  if (lg) lg.appendRow([new Date().toISOString(), to, ticket, result]);
+  try { const lg = evSheet_().getParent().getSheetByName('Email Log'); if (lg) lg.appendRow([new Date().toISOString(), to, ticket, result]); } catch (_) {}
 }
