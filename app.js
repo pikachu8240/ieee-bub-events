@@ -10,7 +10,7 @@ const T={
 };
 // Edit this list to add events. status: "open" | "soon" | "closed"
 const EVENTS=[
- {title:{en:"Let's Embark V",ar:"Let's Embark V"},tag:{en:"Entrepreneurship",ar:"ريادة أعمال"},status:"open",link:"embark.html"}
+ {title:{en:"Let's Embark V",ar:"Let's Embark V"},tag:{en:"Entrepreneurship",ar:"ريادة أعمال"},status:"open",link:"events/lets-embark-v/"}
 ];
 // Past events: add objects like the one above with status:"closed" and optional date/place {en,ar}
 const PAST=[];
@@ -43,8 +43,8 @@ document.addEventListener("click",e=>{
   if(ls){lang=ls.dataset.langSet;localStorage.setItem("lang",lang);render()}
   if(ls)dd.classList.remove("open");
 });
-if(sessionStorage.getItem("tk")){document.querySelectorAll('a[href="register.html"]').forEach(l=>{l.href="login.html";l.dataset.i="mybook";l.removeAttribute("data-ar")})}
+if(sessionStorage.getItem("tk")){document.querySelectorAll('a[href$="register.html"]').forEach(l=>{l.href=document.querySelector('nav a[href$="login.html"]').href;l.dataset.i="mybook";l.removeAttribute("data-ar")})}
 // Logged in? Turn the "Login" tab into "Logout".
-if(sessionStorage.getItem("tk")){document.querySelectorAll('a[href="login.html"]').forEach(l=>{l.dataset.i="logout";l.addEventListener("click",ev=>{ev.preventDefault();sessionStorage.removeItem("tk");location.href="login.html"})})}
+if(sessionStorage.getItem("tk")){document.querySelectorAll('nav a[href$="login.html"]').forEach(l=>{const u=l.href;l.dataset.i="logout";l.addEventListener("click",ev=>{ev.preventDefault();sessionStorage.removeItem("tk");location.href=u})})}
 
 render();
