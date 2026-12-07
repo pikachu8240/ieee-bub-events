@@ -10,7 +10,7 @@ const EVENTS = { "Let's Embark 5": { fee: 0 } };
 const ALLOWED_EVENTS = Object.keys(EVENTS);
 const PAY_METHODS = ['InstaPay', 'Vodafone Cash', 'Cash at venue'];
 const MAX_TEAM = 5; // keep in sync with MAX_TEAM in reg-form.js
-const RECEIPTS_FOLDER = 'IEEE BUB Receipts';
+// Receipts go to Drive: <event name> / Payments
 const HEADERS = ['Timestamp','Full name','National ID','Phone','Email','University','Faculty','Level','Track','Background','Team status','Team name','IEEE BUB member','Language','Fee (EGP)','Payment method','Payment reference','Receipt','Payment status','Team ID','Role','Team size'];
 
 function doPost(e) {
@@ -120,9 +120,10 @@ function saveReceipt_(d) {
   try {
     const b64 = String(d.receiptData).replace(/^data:[^,]*,/, '');
     if (b64.length > 4 * 1024 * 1024) return 'too large';
-    const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', d.nationalId + '_' + Date.now() + '.jpg');
-    const root = getFolder_(DriveApp.getRootFolder(), RECEIPTS_FOLDER);
-    return getFolder_(root, String(d.event)).createFile(blob).getUrl();
+    const who = String(d.name || '').replace(/[^\p{L}\p{N} ]/gu, '').trim().slice(0, 40);
+    const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', who + ' - ' + d.nationalId + ' - ' + new Date().toISOString().slice(0, 10) + '.jpg');
+    const eventFolder = getFolder_(DriveApp.getRootFolder(), String(d.event));
+    return getFolder_(eventFolder, 'Payments').createFile(blob).getUrl();
   } catch (x) { return 'upload failed'; }
 }
 function getFolder_(parent, name) {
