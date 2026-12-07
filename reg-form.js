@@ -12,7 +12,7 @@ const L=()=>M[document.documentElement.lang==="ar"?"ar":"en"];
 const toEn=s=>s.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
 function check(d){
   const m=L(),e={};
-  Object.entries({name:"name",faculty:"faculty",level:"level",track:"track",role:"role",team:"team",member:"member"}).forEach(([k])=>{if(!d[k])e[k]=m.req});
+  Object.entries({name:"name",university:"university",faculty:"faculty",level:"level",track:"track",role:"role",team:"team",member:"member"}).forEach(([k])=>{if(!d[k])e[k]=m.req});
   if(d.name&&d.name.trim().split(/\s+/).length<2)e.name=m.name;
   if(!/^[23]\d{13}$/.test(d.nationalId))e.nationalId=m.id;
   if(!/^01[0125]\d{8}$/.test(d.phone))e.phone=m.phone;

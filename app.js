@@ -27,6 +27,7 @@ function render(){
   document.getElementById("langLabel").textContent=t.lang;
   document.querySelectorAll("[data-lang-set]").forEach(b=>b.classList.toggle("sel",b.dataset.langSet===lang));
   document.querySelectorAll("[data-ar]").forEach(el=>{if(el.dataset.en===undefined)el.dataset.en=el.tagName==="INPUT"?"":el.innerHTML;el.innerHTML=lang==="ar"?el.dataset.ar:el.dataset.en});
+  document.querySelectorAll("optgroup[data-ar-label]").forEach(o=>{if(!o.dataset.enLabel)o.dataset.enLabel=o.label;o.label=lang==="ar"?o.dataset.arLabel:o.dataset.enLabel});
   const pg=document.getElementById("pastGrid");
   if(pg)pg.innerHTML=PAST.length?PAST.map(e=>card(e,t)).join(""):`<div class="card empty">${t.none}</div>`;
   const g=document.getElementById("eventsGrid");

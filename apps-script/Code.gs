@@ -6,7 +6,7 @@
 // One tab per event, named exactly like the event. To open registration for a new event, add its name here
 // and send the same name from the page (EVENT_NAME in reg-form.js). The tab is created automatically.
 const ALLOWED_EVENTS = ["Let's Embark V"];
-const HEADERS = ['Timestamp','Full name','National ID','Phone','Email','Faculty','Level','Track','Background','Team status','Team name','IEEE BUB member','Language'];
+const HEADERS = ['Timestamp','Full name','National ID','Phone','Email','University','Faculty','Level','Track','Background','Team status','Team name','IEEE BUB member','Language'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -23,7 +23,7 @@ function doPost(e) {
     const row = sh.getLastRow() + 1;
     sh.getRange(row, 1, 1, HEADERS.length).setNumberFormat('@'); // keep IDs / phones as text
     sh.getRange(row, 1, 1, HEADERS.length).setValues([[
-      new Date().toISOString(), clean_(d.name), d.nationalId, d.phone, clean_(d.email), clean_(d.faculty),
+      new Date().toISOString(), clean_(d.name), d.nationalId, d.phone, clean_(d.email), clean_(d.university), clean_(d.faculty),
       clean_(d.level), clean_(d.track), clean_(d.role), clean_(d.team), clean_(d.teamName), clean_(d.member), clean_(d.lang)
     ]]);
     return json_({ ok: true });
@@ -42,6 +42,7 @@ function validate_(d) {
   if (!/^[23]\d{13}$/.test(String(d.nationalId))) return 'invalid';
   if (!/^01[0125]\d{8}$/.test(String(d.phone))) return 'invalid';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(d.email))) return 'invalid';
+  if (!String(d.university || '').trim()) return 'invalid';
   if (String(d.name || '').trim().split(/\s+/).length < 2) return 'invalid';
   return '';
 }
