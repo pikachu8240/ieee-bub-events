@@ -22,4 +22,4 @@ function run_(fn, e) {
 }
 
 // Run once from the editor so Google asks for the permissions (sheet access + external requests).
-function authorize() { SpreadsheetApp.getActiveSpreadsheet(); UrlFetchApp.fetch(SRC); }
+function authorize() { SpreadsheetApp.getActiveSpreadsheet(); UrlFetchApp.fetch(SRC); DriveApp.getRootFolder(); /* Drive access = payment receipts */ }

@@ -1,11 +1,13 @@
 // Paste the Apps Script Web App URL (ends with /exec) here after deploying apps-script/Code.gs
 const API_URL="https://script.google.com/macros/s/AKfycbx8ESENzpmuU-FabmwHLnXx8Qwu3W76n4QvmpziujP3zA1idlC8KG409lsGVzLMOZF52A/exec";
+const FEE=Number(new URLSearchParams(location.search).get("fee"))||0; // 0 = free event. Preview: register.html?fee=150
+const PAY_INFO={"InstaPay":"IPA / phone: to be announced","Vodafone Cash":"Number: to be announced","Cash at venue":""};
 const EVENT_NAME="Let's Embark 5"; // must match a name in ALLOWED_EVENTS in apps-script/Code.gs (one sheet tab per event)
 const M={
  en:{req:"Please fill in this field.",id:"National ID must be exactly 14 digits.",phone:"Enter a valid Egyptian mobile number (11 digits).",email:"Enter a valid email.",name:"Enter your full name.",consent:"Please accept to continue.",
-  sending:"Sending…",ok:"You're registered! We'll contact you soon.",dup:"This national ID is already registered.",fail:"Something went wrong. Please try again.",nourl:"Registration isn't open yet."},
+  pay:"Choose a payment method.",ref:"Enter the transaction number.",rcpt:"Attach a screenshot of the receipt.",big:"Receipt must be an image.",sending:"Sending…",ok:"You're registered! We'll contact you soon.",dup:"This national ID is already registered.",fail:"Something went wrong. Please try again.",nourl:"Registration isn't open yet."},
  ar:{req:"من فضلك املا الحقل ده.",id:"الرقم القومي لازم يكون 14 رقم بالظبط.",phone:"اكتب رقم موبايل مصري صحيح (11 رقم).",email:"اكتب بريد إلكتروني صحيح.",name:"اكتب اسمك بالكامل.",consent:"لازم توافق علشان تكمل.",
-  sending:"جاري الإرسال…",ok:"اتسجلت بنجاح! هنتواصل معاك قريب.",dup:"الرقم القومي ده متسجل قبل كده.",fail:"حصلت مشكلة. جرّب تاني.",nourl:"التسجيل لسه مفتحش."}
+  pay:"اختار طريقة الدفع.",ref:"اكتب رقم العملية.",rcpt:"ارفق صورة الإيصال.",big:"الإيصال لازم يكون صورة.",sending:"جاري الإرسال…",ok:"اتسجلت بنجاح! هنتواصل معاك قريب.",dup:"الرقم القومي ده متسجل قبل كده.",fail:"حصلت مشكلة. جرّب تاني.",nourl:"التسجيل لسه مفتحش."}
 };
 const form=document.getElementById("regForm"),msg=document.getElementById("formMsg"),btn=document.getElementById("sendBtn");
 const L=()=>M[document.documentElement.lang==="ar"?"ar":"en"];
@@ -17,6 +19,14 @@ function check(d){
   if(!/^[23]\d{13}$/.test(d.nationalId))e.nationalId=m.id;
   if(!/^01[0125]\d{8}$/.test(d.phone))e.phone=m.phone;
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email))e.email=m.email;
+  if(FEE>0){
+    if(!d.payMethod)e.payMethod=m.pay;
+    else if(d.payMethod!=="Cash at venue"){
+      if((d.payRef||"").trim().length<4)e.payRef=m.ref;
+      else if(!form.receipt.files[0])e.receipt=m.rcpt;
+      else if(!/^image\//.test(form.receipt.files[0].type))e.receipt=m.big;
+    }
+  }
   if(!form.consent.checked)e.consent=m.consent;
   return e;
 }
@@ -26,15 +36,19 @@ form.addEventListener("submit",async ev=>{
   const d=Object.fromEntries(new FormData(form));
   ["nationalId","phone"].forEach(k=>d[k]=toEn(String(d[k]||"")).replace(/\D/g,""));
   d.name=(d.name||"").trim();d.email=(d.email||"").trim().toLowerCase();
+  if(FEE>0){d.payRef=(d.payRef||"").trim();delete d.receipt}
   const err=check(d),keys=Object.keys(err);
   if(keys.length){keys.forEach(k=>form.elements[k]&&form.elements[k].classList.add("bad"));msg.className="msg err";msg.textContent=err[keys[0]];(form.elements[keys[0]]||form).focus();return}
   if(d.website)return; // honeypot
   if(!API_URL){msg.className="msg err";msg.textContent=L().nourl;return}
   btn.disabled=true;msg.textContent=L().sending;
   try{
-    const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...d,event:EVENT_NAME,lang:document.documentElement.lang})});
+    let receiptData="";
+    if(FEE>0&&d.payMethod!=="Cash at venue")receiptData=await shrink(form.receipt.files[0]);
+    const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...d,receiptData,event:EVENT_NAME,lang:document.documentElement.lang})});
     const j=await r.json();
     if(j.ok){msg.className="msg ok";msg.textContent=L().ok;form.reset()}
+    else if(j.error==="payment"){msg.className="msg err";msg.textContent=L().pay}
     else if(j.error==="duplicate"){msg.className="msg err";msg.textContent=L().dup;form.elements.nationalId.classList.add("bad")}
     else throw new Error(j.error)
   }catch(x){msg.className="msg err";msg.textContent=L().fail}
@@ -94,3 +108,26 @@ form.addEventListener("submit",async ev=>{
   document.addEventListener("click",closeAll);
   document.addEventListener("rendered",()=>ui.forEach(u=>u.build()));
 })();
+
+/* Payment section: only for events with a fee */
+(function(){
+  const box=document.getElementById("payBox");if(!box||FEE<=0)return;
+  box.hidden=false;
+  const info=document.getElementById("payInfo"),proof=document.getElementById("payProof"),sel=form.elements.payMethod;
+  function upd(){
+    const ar=document.documentElement.lang==="ar";
+    document.getElementById("payFee").textContent=(ar?"رسوم التسجيل: ":"Registration fee: ")+FEE+(ar?" جنيه":" EGP");
+    const m=sel.value;
+    info.textContent=m&&m!=="Cash at venue"?(ar?"حوّل ":"Transfer ")+FEE+(ar?" جنيه على ":" EGP to ")+PAY_INFO[m]+(ar?"، وبعدها ارفق الإيصال.":", then attach the receipt."):(m==="Cash at venue"?(ar?"هتدفع في المكان يوم الفعالية.":"You will pay at the venue."):"");
+    proof.hidden=!(m&&m!=="Cash at venue");
+  }
+  sel.addEventListener("change",upd);document.addEventListener("rendered",upd);upd();
+})();
+function shrink(file){return new Promise((res,rej)=>{
+  const fr=new FileReader();fr.onerror=rej;
+  fr.onload=()=>{const img=new Image();img.onerror=rej;img.onload=()=>{
+    const s=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement("canvas");
+    c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    let q=.78,out=c.toDataURL("image/jpeg",q);while(out.length>900000&&q>.3){q-=.12;out=c.toDataURL("image/jpeg",q)}
+    res(out.split(",")[1])};img.src=fr.result};
+  fr.readAsDataURL(file)})}
