@@ -86,3 +86,19 @@ footer{padding:36px 0;text-align:center;color:var(--muted);font-size:.85rem;bord
 .photo-a{margin-top:36px}
 .photo-a img{width:100%;display:block;border-radius:24px;border:1px solid var(--card-border)}
 @media(max-width:560px){.stick{display:none}.era{letter-spacing:.18em}.own{letter-spacing:.14em}}
+
+/* Forms */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:18px}
+.fld{display:flex;flex-direction:column;gap:6px;font-weight:500;font-size:.88rem;color:var(--muted)}
+.fld input,.fld select{font:500 1rem Alexandria,Tahoma,sans-serif;color:var(--text);background:rgba(0,22,50,.85);border:1px solid #1D4C7E;border-radius:14px;padding:12px 14px;outline:none;transition:.2s}
+.fld input:focus,.fld select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(0,181,226,.35)}
+.fld input.bad,.fld select.bad{border-color:#ff6b6b}
+.fld option{background:#00122B}
+.chk{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:.88rem;margin-bottom:6px}
+.chk input{margin-top:5px;accent-color:#FFD100}
+.msg{margin-top:16px;font-weight:500}
+.msg.err{color:#ff8a8a}.msg.ok{color:#7be0a0}
+form .btn{border:0;cursor:pointer;font-family:inherit;font-size:1rem}
+form .btn:disabled{opacity:.6;cursor:wait}
+
+.card.empty{border-style:dashed;color:var(--muted);align-items:center;justify-content:center;min-height:140px;text-align:center}
