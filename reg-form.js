@@ -40,3 +40,57 @@ form.addEventListener("submit",async ev=>{
   }catch(x){msg.className="msg err";msg.textContent=L().fail}
   btn.disabled=false;
 });
+
+/* Custom dropdowns: rounded glass menus that follow the site design (native menus can't be styled) */
+(function(){
+  const sels=[...document.querySelectorAll("form .fld select")];
+  const ui=sels.map(sel=>{
+    const btn=document.createElement("div");btn.className="cs-btn";btn.tabIndex=0;btn.setAttribute("role","combobox");
+    const menu=document.createElement("div");menu.className="cs-menu";
+    sel.after(btn);btn.after(menu);sel.style.display="none";
+    const many=sel.options.length>14;
+    let search=null;
+    if(many){search=document.createElement("input");search.type="text";search.className="cs-search";search.autocomplete="off";menu.appendChild(search)}
+    const list=document.createElement("div");list.className="cs-list";menu.appendChild(list);
+    function build(){
+      list.innerHTML="";
+      const lang=document.documentElement.lang;
+      if(search)search.placeholder=lang==="ar"?"ابحث…":"Search…";
+      [...sel.children].forEach(ch=>{
+        if(ch.tagName==="OPTGROUP"){const g=document.createElement("div");g.className="cs-group";g.textContent=ch.label;list.appendChild(g);[...ch.children].forEach(o=>add(o))}
+        else add(ch);
+      });
+      sync();
+    }
+    function add(o){
+      if(!o.value)return;
+      const d=document.createElement("div");d.className="cs-item";d.setAttribute("role","option");d.dataset.v=o.value;d.textContent=o.textContent;
+      if(o.value===sel.value)d.classList.add("sel");
+      d.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();sel.value=o.value;sel.classList.remove("bad");close();sync();sel.dispatchEvent(new Event("change",{bubbles:true}))});
+      list.appendChild(d);
+    }
+    function sync(){
+      const o=sel.options[sel.selectedIndex];
+      btn.textContent=o&&o.value?o.textContent:sel.options[0].textContent;
+      btn.classList.toggle("ph",!(o&&o.value));
+      list.querySelectorAll(".cs-item").forEach(i=>i.classList.toggle("sel",i.dataset.v===sel.value));
+    }
+    function open(){closeAll();menu.classList.add("open");btn.setAttribute("aria-expanded","true");
+      const rect=btn.getBoundingClientRect();menu.classList.toggle("up",window.innerHeight-rect.bottom<300&&rect.top>window.innerHeight-rect.bottom);
+      if(search){search.value="";filter("");setTimeout(()=>search.focus({preventScroll:true}),0)}
+      const s=list.querySelector(".sel");if(s)s.scrollIntoView({block:"center"})}
+    function close(){menu.classList.remove("open");btn.setAttribute("aria-expanded","false")}
+    function filter(q){q=q.trim().toLowerCase();let g=null,any=false;
+      [...list.children].forEach(c=>{if(c.classList.contains("cs-group")){g=c;c.style.display="none";c._n=0}else{const m=!q||c.textContent.toLowerCase().includes(q);c.style.display=m?"":"none";if(m&&g){g.style.display="";any=true}}})}
+    btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();menu.classList.contains("open")?close():open()});
+    btn.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "||e.key==="ArrowDown"){e.preventDefault();open()}if(e.key==="Escape")close()});
+    menu.addEventListener("click",e=>{e.preventDefault();e.stopPropagation()});
+    if(search){search.addEventListener("input",()=>filter(search.value));search.addEventListener("keydown",e=>{if(e.key==="Escape"){close();btn.focus()}})}
+    form.addEventListener("reset",()=>setTimeout(sync,0));
+    build();
+    return {build,close};
+  });
+  function closeAll(){ui.forEach(u=>u.close())}
+  document.addEventListener("click",closeAll);
+  document.addEventListener("rendered",()=>ui.forEach(u=>u.build()));
+})();

@@ -32,6 +32,7 @@ function render(){
   if(pg)pg.innerHTML=PAST.length?PAST.map(e=>card(e,t)).join(""):`<div class="card empty">${t.none}</div>`;
   const g=document.getElementById("eventsGrid");
   if(g)g.innerHTML=EVENTS.map(e=>card(e,t)).join("");
+  document.dispatchEvent(new Event("rendered"));
 }
 document.addEventListener("click",e=>{
   const dd=e.target.closest(".dd");
