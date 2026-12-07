@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IEEE BUB SB — Events</title>
+<meta name="description" content="Events of IEEE Benha University Student Branch — Grow Beyond, Season 2026–2027.">
+<meta name="theme-color" content="#06142e">
+<style>
+@font-face{font-family:Alexandria;font-weight:300;src:url(assets/fonts/alexandria-light.ttf);font-display:swap}
+@font-face{font-family:Alexandria;font-weight:500;src:url(assets/fonts/alexandria-medium.ttf);font-display:swap}
+@font-face{font-family:Alexandria;font-weight:600;src:url(assets/fonts/alexandria-semibold.ttf);font-display:swap}
+@font-face{font-family:Alexandria;font-weight:700;src:url(assets/fonts/alexandria-bold.ttf);font-display:swap}
+@font-face{font-family:Alexandria;font-weight:900;src:url(assets/fonts/alexandria-black.ttf);font-display:swap}
+:root{--navy:#06142e;--navy2:#0b2147;--blue:#00629b;--bright:#1a5cff;--yellow:#FFD100;--text:#eaf0fb;--muted:#9fb0cf}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Alexandria,system-ui,sans-serif;background:var(--navy);color:var(--text);line-height:1.6}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:10;background:rgba(6,20,46,.85);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700}
+.logo span{background:#fff;border-radius:8px;padding:2px 8px;display:flex}
+.logo img{height:34px}
+nav a{margin-inline-start:22px;font-weight:500;font-size:.92rem;color:var(--muted)}
+nav a:hover{color:var(--yellow)}
+.hero{position:relative;min-height:78vh;display:grid;place-items:center;text-align:center;background:linear-gradient(rgba(6,20,46,.55),var(--navy)),url(assets/banner.jpg) center/cover}
+.hero img.title{width:min(560px,86vw);filter:invert(1) brightness(1.1)}
+.hero p{margin-top:14px;color:var(--muted);font-weight:300;letter-spacing:.2em;text-transform:uppercase;font-size:.85rem}
+.btn{display:inline-block;margin-top:28px;background:var(--yellow);color:#111;font-weight:700;padding:13px 30px;border-radius:999px;transition:.2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,209,0,.3)}
+section{padding:72px 0}
+h2{font-size:1.9rem;font-weight:900;margin-bottom:8px}
+h2::after{content:"";display:block;width:56px;height:4px;background:var(--yellow);border-radius:4px;margin-top:10px}
+.sub{color:var(--muted);margin:14px 0 32px;font-weight:300}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.card{background:var(--navy2);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:10px;transition:.2s}
+.card:hover{transform:translateY(-4px);border-color:var(--yellow)}
+.tag{align-self:flex-start;font-size:.72rem;font-weight:700;background:rgba(255,209,0,.14);color:var(--yellow);padding:3px 12px;border-radius:999px}
+.card h3{font-size:1.2rem}
+.meta{color:var(--muted);font-size:.88rem;font-weight:300}
+.card .btn{margin-top:auto;align-self:flex-start;padding:9px 22px;font-size:.88rem}
+.card .btn.off{background:#2a3a5c;color:var(--muted);pointer-events:none}
+.about{background:var(--navy2)}
+footer{padding:36px 0;text-align:center;color:var(--muted);font-size:.85rem;border-top:1px solid rgba(255,255,255,.08)}
+footer .soc a{margin:0 10px;color:var(--text)}
+footer .soc a:hover{color:var(--yellow)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#top"><span><img src="assets/ieee-blue.png" alt="IEEE Benha University Student Branch"></span></a>
+  <nav><a href="#events">Events</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+</div></header>
+
+<div class="hero" id="top"><div class="wrap">
+  <img class="title" src="assets/grow-beyond.png" alt="Grow Beyond — We Own The Future">
+  <p>IEEE BUB SB · Season 2026 – 2027</p>
+  <a class="btn" href="#events">Browse Events</a>
+</div></div>
+
+<section id="events"><div class="wrap">
+  <h2>Events</h2>
+  <p class="sub">Pick an event and register in under a minute.</p>
+  <div class="grid" id="eventsGrid"></div>
+</div></section>
+
+<section id="about" class="about"><div class="wrap">
+  <h2>About us</h2>
+  <p class="sub" style="max-width:680px">IEEE Benha University Student Branch brings students together through technical events, workshops, and competitions. Season 2026–2027: Grow Beyond.</p>
+</div></section>
+
+<footer id="contact"><div class="wrap">
+  <div class="soc">
+    <a href="#">Facebook · IEEE BUB SB</a><a href="#">YouTube · IEEE BUB</a><a href="#">LinkedIn · IEEE BUB SB</a><a href="#">Instagram · ieee.bub</a>
+  </div>
+  <p style="margin-top:14px">© 2026 IEEE Benha University Student Branch</p>
+</div></footer>
+
+<script>
+// Edit this list to add events. status: "open" | "soon" | "closed"
+const EVENTS=[
+  {title:"Event name (placeholder)",tag:"Workshop",date:"Date TBA",place:"Venue TBA",status:"open",link:"#"},
+  {title:"Another event (placeholder)",tag:"Competition",date:"Date TBA",place:"Venue TBA",status:"soon",link:"#"},
+  {title:"Past event (placeholder)",tag:"Talk",date:"Date TBA",place:"Venue TBA",status:"closed",link:"#"}
+];
+const L={open:"Register now",soon:"Coming soon",closed:"Registration closed"};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+document.getElementById("eventsGrid").innerHTML=EVENTS.map(e=>`
+  <div class="card"><span class="tag">${esc(e.tag)}</span><h3>${esc(e.title)}</h3>
+  <div class="meta">📅 ${esc(e.date)}<br>📍 ${esc(e.place)}</div>
+  <a class="btn ${e.status==="open"?"":"off"}" href="${esc(e.link)}">${L[e.status]}</a></div>`).join("");
+</script>
+</body>
+</html>
