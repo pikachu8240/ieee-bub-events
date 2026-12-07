@@ -1,20 +1,20 @@
 // Apps Script Web App URL (ends with /exec)
 const API_URL="https://script.google.com/macros/s/AKfycbx8ESENzpmuU-FabmwHLnXx8Qwu3W76n4QvmpziujP3zA1idlC8KG409lsGVzLMOZF52A/exec";
 const EVENT_NAME="Let's Embark 5"; // must match a name in EVENTS in apps-script/Code.gs (one sheet tab per event)
-const FEE=Number(new URLSearchParams(location.search).get("fee"))||0; // per person, EGP. 0 = free. Preview: register.html?fee=100
+const FEE=Number(new URLSearchParams(location.search).get("fee"))||100; // per person, EGP. Must match EVENTS fee in apps-script/Code.gs (the server uses its own value)
 const MAX_TEAM=5; // must match MAX_TEAM in apps-script/Code.gs
 const PAY_INFO={"InstaPay":"IPA / phone: to be announced","Vodafone Cash":"Number: to be announced"};
 
 const M={
  en:{req:"Please fill in this field.",id:"Enter a valid 14-digit Egyptian national ID.",phone:"Phone must be 11 digits and start with 010, 011, 012 or 015.",email:"Enter a valid email like name@example.com.",name:"Enter the full name in letters only (at least two names).",facOther:"Enter the faculty name.",consent:"Please accept to continue.",
   teamName:"Enter your team name.",size:"Choose the team size.",dupIn:"This national ID is repeated in the form.",
-  pay:"Choose a payment method.",ref:"Enter the transaction number.",rcpt:"Attach a screenshot of the receipt.",big:"Receipt must be an image.",
+  pay:"Choose a payment method.",ref:"Enter the reference number exactly as shown (6-30 letters/digits, no spaces).",rcpt:"Attach a screenshot of the receipt.",big:"Receipt must be an image.",
   sending:"Sending…",ok:"You're registered! We'll contact you soon.",dup:"This national ID is already registered:",fail:"Something went wrong. Please try again.",nourl:"Registration isn't open yet.",
   cont:"Continue",submit:"Submit registration",step:"Step",of:"of",s_details:"Your details",s_team:"Team members",s_pay:"Payment",
   fee:"Fee per person:",total:"Total",egp:"EGP",member:"Member",pinfoT:"Transfer",pinfoTo:"to",pinfoThen:", then attach the receipt.",cash:"You will pay at the venue."},
  ar:{req:"من فضلك املا الحقل ده.",id:"اكتب رقم قومي مصري صحيح من 14 رقم.",phone:"الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.",email:"اكتب بريد إلكتروني صحيح زي name@example.com.",name:"اكتب الاسم بالكامل بحروف فقط (اسمين على الأقل).",facOther:"اكتب اسم الكلية.",consent:"لازم توافق علشان تكمل.",
   teamName:"اكتب اسم الفريق.",size:"اختار عدد أفراد الفريق.",dupIn:"الرقم القومي ده مكرر في الفورم.",
-  pay:"اختار طريقة الدفع.",ref:"اكتب رقم العملية.",rcpt:"ارفق صورة الإيصال.",big:"الإيصال لازم يكون صورة.",
+  pay:"اختار طريقة الدفع.",ref:"اكتب رقم المرجع زي ما هو ظاهر (من 6 لـ 30 حرف أو رقم من غير مسافات).",rcpt:"ارفق صورة الإيصال.",big:"الإيصال لازم يكون صورة.",
   sending:"جاري الإرسال…",ok:"اتسجلت بنجاح! هنتواصل معاك قريب.",dup:"الرقم القومي ده متسجل قبل كده:",fail:"حصلت مشكلة. جرّب تاني.",nourl:"التسجيل لسه مفتحش.",
   cont:"متابعة",submit:"إرسال التسجيل",step:"الخطوة",of:"من",s_details:"بياناتك",s_team:"أعضاء الفريق",s_pay:"الدفع",
   fee:"الرسوم للفرد:",total:"الإجمالي",egp:"جنيه",member:"العضو",pinfoT:"حوّل",pinfoTo:"على",pinfoThen:"، وبعدها ارفق الإيصال.",cash:"هتدفع في المكان يوم الفعالية."}
@@ -99,7 +99,7 @@ function validate(step){
     const pm=form.elements.payMethod.value;
     if(!pm)errs.push([form.elements.payMethod,m.pay]);
     else if(pm!=="Cash at venue"){
-      if((form.elements.payRef.value||"").trim().length<4)errs.push([form.elements.payRef,m.ref]);
+      if(!/^[A-Za-z0-9]{6,30}$/.test((form.elements.payRef.value||"").replace(/\s+/g,"")))errs.push([form.elements.payRef,m.ref]);
       else if(!form.elements.receipt.files[0])errs.push([form.elements.receipt,m.rcpt]);
       else if(!/^image\//.test(form.elements.receipt.files[0].type))errs.push([form.elements.receipt,m.big]);
     }
@@ -138,7 +138,7 @@ function payTotals(){
   $("#payFee").textContent=t.fee+" "+FEE+" "+t.egp+(n>1?" × "+n+" = "+t.total+": "+(FEE*n)+" "+t.egp:"");
   const m=form.elements.payMethod.value;
   $("#payInfo").textContent=m&&m!=="Cash at venue"?t.pinfoT+" "+(FEE*n)+" "+t.egp+" "+t.pinfoTo+" "+PAY_INFO[m]+t.pinfoThen:(m==="Cash at venue"?t.cash:"");
-  $("#payProof").hidden=!(m&&m!=="Cash at venue");
+  $("#payProof").hidden=!(m&&m!=="Cash at venue");$("#refHelp").hidden=$("#payProof").hidden;
 }
 function paint(){
   const list=stepList(),cur=list[Math.min(idx,list.length-1)],t=L();
@@ -175,7 +175,7 @@ async function send(){
   const d={...lead,level:form.elements.level.value,track:form.elements.track.value,role:form.elements.role.value,member:form.elements.member.value,team:form.elements.team.value,
     teamName:haveTeam()?form.elements.teamName.value.trim():"",teamSize:teamSize(),lang:document.documentElement.lang,event:EVENT_NAME};
   d.members=haveTeam()?memberEls().map(b=>person(memberGet(b)).v):[];
-  if(FEE>0){d.payMethod=form.elements.payMethod.value;d.payRef=(form.elements.payRef.value||"").trim()}
+  if(FEE>0){d.payMethod=form.elements.payMethod.value;d.payRef=(form.elements.payRef.value||"").replace(/\s+/g,"")}
   nextBtn.disabled=true;msg.textContent=L().sending;
   try{
     if(FEE>0&&d.payMethod!=="Cash at venue")d.receiptData=await shrink(form.elements.receipt.files[0]);

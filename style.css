@@ -169,3 +169,8 @@ body>footer{flex:none;margin-top:auto}
 
 .ferr{color:#ff9b9b;font-size:.78rem;font-weight:500;line-height:1.4}
 .chk .ferr{display:block}
+
+.help{margin:6px 0 14px;padding:14px 18px;border-radius:18px;border:1px solid rgba(255,209,0,.35);background:rgba(255,209,0,.07);font-size:.86rem;color:var(--text);line-height:1.7}
+.help b{color:var(--accent)}
+.help p{margin:4px 0}
+.help ul{margin:4px 0;padding-inline-start:20px}

@@ -6,7 +6,7 @@
 // One tab per event, named exactly like the event. To open registration for a new event, add its name here
 // and send the same name from the page (EVENT_NAME in reg-form.js). The tab is created automatically.
 // fee = registration fee in EGP (0 = free). The server trusts ONLY this value, never the page.
-const EVENTS = { "Let's Embark 5": { fee: 0 } };
+const EVENTS = { "Let's Embark 5": { fee: 100 } };
 const ALLOWED_EVENTS = Object.keys(EVENTS);
 const PAY_METHODS = ['InstaPay', 'Vodafone Cash', 'Cash at venue'];
 const MAX_TEAM = 5; // keep in sync with MAX_TEAM in reg-form.js
@@ -37,8 +37,8 @@ function doPost(e) {
       if (PAY_METHODS.indexOf(method) === -1) return json_({ ok: false, error: 'payment' });
       if (method === 'Cash at venue') { status = 'Pay at venue'; }
       else {
-        ref = clean_(d.payRef);
-        if (ref.length < 4 || !d.receiptData) return json_({ ok: false, error: 'payment' });
+        ref = String(d.payRef || '').replace(/\s+/g, '');
+        if (!/^[A-Za-z0-9]{6,30}$/.test(ref) || !d.receiptData) return json_({ ok: false, error: 'payment' });
         status = 'Pending verification';
         receipt = saveReceipt_(d);
       }
