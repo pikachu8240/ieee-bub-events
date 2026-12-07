@@ -1,12 +1,12 @@
 /**
- * Let's Embark 5 — registration endpoint (Google Apps Script Web App).
+ * Let's Embark V — registration endpoint (Google Apps Script Web App).
  * Bound to the registration Google Sheet (Extensions → Apps Script).
  * The sheet stays PRIVATE; this script only appends rows and never returns sheet data.
  */
 // One tab per event, named exactly like the event. To open registration for a new event, add its name here
 // and send the same name from the page (EVENT_NAME in reg-form.js). The tab is created automatically.
 // fee = registration fee in EGP (0 = free). The server trusts ONLY this value, never the page.
-const EVENTS = { "Let's Embark 5": { fee: 100 } };
+const EVENTS = { "Let's Embark V": { fee: 100 } };
 const ALLOWED_EVENTS = Object.keys(EVENTS);
 const PAY_METHODS = ['InstaPay', 'Vodafone Cash', 'Cash at venue'];
 const MAX_TEAM = 5; // keep in sync with MAX_TEAM in reg-form.js

@@ -1,6 +1,6 @@
 // Apps Script Web App URL (ends with /exec)
 const API_URL="https://script.google.com/macros/s/AKfycbx8ESENzpmuU-FabmwHLnXx8Qwu3W76n4QvmpziujP3zA1idlC8KG409lsGVzLMOZF52A/exec";
-const EVENT_NAME="Let's Embark 5"; // must match a name in EVENTS in apps-script/Code.gs (one sheet tab per event)
+const EVENT_NAME="Let's Embark V"; // must match a name in EVENTS in apps-script/Code.gs (one sheet tab per event)
 const FEE=Number(new URLSearchParams(location.search).get("fee"))||100; // per person, EGP. Must match EVENTS fee in apps-script/Code.gs (the server uses its own value)
 const MAX_TEAM=5; // must match MAX_TEAM in apps-script/Code.gs
 const PAY_INFO={"InstaPay":"IPA / phone: to be announced","Vodafone Cash":"Number: to be announced"};
