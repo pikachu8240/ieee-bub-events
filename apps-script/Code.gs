@@ -6,18 +6,21 @@
 // One tab per event, named exactly like the event. To open registration for a new event, add its name here
 // and send the same name from the page (EVENT_NAME in reg-form.js). The tab is created automatically.
 // fee = registration fee in EGP (0 = free). The server trusts ONLY this value, never the page.
-const EVENTS = { "Let's Embark V": { fee: 100 } };
+// sheetId = the event's OWN spreadsheet (tabs: Dashboard, Registrations). prefix = ticket code prefix (e.g. LEV-001).
+const EVENTS = { "Let's Embark V": { fee: 100, sheetId: '1T5vxh3h9ucZxbMlpJXLvJcpxn0SPIhUJGc7dEjnfpw0', prefix: 'LEV' } };
+const TAB = 'Registrations';
 const ALLOWED_EVENTS = Object.keys(EVENTS);
 const PAY_METHODS = ['InstaPay', 'Vodafone Cash', 'Cash at venue'];
 const MAX_TEAM = 5; // keep in sync with MAX_TEAM in reg-form.js
 // Receipts go to Drive: <event name> / Payments
-const HEADERS = ['Timestamp','Full name','National ID','Phone','Email','University','Faculty','Level','Track','Background','Team status','Team name','IEEE BUB member','Language','Fee (EGP)','Payment method','Payment reference','Receipt','Payment status','Team ID','Role','Team size'];
+const HEADERS = ['Timestamp','Full name','National ID','Phone','Email','University','Faculty','Level','Track','Background','Team status','Team name','IEEE BUB member','Language','Fee (EGP)','Payment method','Payment reference','Receipt','Payment status','Team ID','Role','Team size','Ticket ID'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000);
     const d = JSON.parse(e.postData.contents);
+    if (d && d.action === 'login') return login_(d);
     const err = validate_(d);
     if (err) return json_({ ok: false, error: err });
 
@@ -47,6 +50,10 @@ function doPost(e) {
     const isTeam = d.team === 'I have a team';
     const teamId = isTeam ? 'T-' + Utilities.getUuid().slice(0, 6).toUpperCase() : '';
     const ts = new Date().toISOString();
+    let n = 0;
+        if (sh.getLastRow() > 1) sh.getRange(2, 23, sh.getLastRow() - 1, 1).getValues().flat().forEach(function (t) { const m = /-(\d+)$/.exec(String(t)); if (m) n = Math.max(n, Number(m[1])); });
+    const prefix = EVENTS[String(d.event)].prefix;
+    const tickets = people.map(function (_, i) { return prefix + '-' + ('000' + (n + i + 1)).slice(-3); });
     const rows = people.map(function (p, i) {
       const lead = i === 0;
       return [
@@ -55,14 +62,15 @@ function doPost(e) {
         lead ? clean_(d.team) : 'Member of team', isTeam ? clean_(d.teamName) : '', lead ? clean_(d.member) : '', clean_(d.lang),
         lead ? total : 0, lead ? method : '', lead ? ref : '', lead ? receipt : '',
         lead ? status : (total > 0 ? 'Covered by team leader' : 'Free'),
-        teamId, isTeam ? (lead ? 'Leader' : 'Member') : 'Solo', isTeam ? size : 1
+        teamId, isTeam ? (lead ? 'Leader' : 'Member') : 'Solo', isTeam ? size : 1, tickets[i]
       ];
     });
     const start = sh.getLastRow() + 1;
     const range = sh.getRange(start, 1, rows.length, HEADERS.length);
     range.setNumberFormat('@'); // keep IDs / phones as text
     range.setValues(rows);
-    return json_({ ok: true });
+    try { updateMain_(String(d.event), sh); } catch (_) {}
+    return json_({ ok: true, ticket: tickets[0], tickets: tickets });
   } catch (x) {
     return json_({ ok: false, error: 'server' });
   } finally {
@@ -131,14 +139,47 @@ function getFolder_(parent, name) {
   return it.hasNext() ? it.next() : parent.createFolder(name);
 }
 function sheet_(event) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const name = event.replace(/[\[\]*?:\/\\]/g, ' ').slice(0, 99);
-  let sh = ss.getSheetByName(name);
-  if (!sh) { sh = ss.insertSheet(name); }
+  const ss = SpreadsheetApp.openById(EVENTS[event].sheetId);
+  let sh = ss.getSheetByName(TAB);
+  if (!sh) { sh = ss.insertSheet(TAB); }
   if (sh.getLastRow() === 0) {
     sh.appendRow(HEADERS); sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#002855').setFontColor('#FFD100');
   }
   return sh;
+}
+// Keeps the event's row in the MAIN spreadsheet's "Main Dashboard" up to date (count, members, universities, last registration, link).
+function updateMain_(event, sh) {
+  const main = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Main Dashboard');
+  if (!main) return;
+  const last = sh.getLastRow();
+  const data = last > 1 ? sh.getRange(2, 1, last - 1, 13).getValues() : [];
+  const unis = {}; let members = 0;
+  data.forEach(function (r) { if (r[5]) unis[r[5]] = 1; if (String(r[12]) === 'Yes') members++; });
+  const url = 'https://docs.google.com/spreadsheets/d/' + EVENTS[event].sheetId + '/edit';
+  let row = 0;
+  const names = main.getRange(8, 1, 60, 1).getValues().flat();
+  for (let i = 0; i < names.length; i++) { if (names[i] === event) { row = 8 + i; break; } if (names[i] === '' && !row) { row = 8 + i; main.getRange(row, 1).setValue(event); break; } }
+  if (!row) return;
+  main.getRange(row, 2, 1, 4).setValues([[data.length, members, Object.keys(unis).length, data.length ? data[data.length - 1][0] : '\u2014']]);
+  main.getRange(row, 6).setFormula('=HYPERLINK("' + url + '","Open dashboard \u2192")');
+}
+// Login: email + ticket code -> the person's own ticket details only. Rate-limited per email.
+function login_(d) {
+  const email = String(d.email || '').trim().toLowerCase(), code = String(d.code || '').trim().toUpperCase();
+  const ev = String(d.event || '');
+  if (!EVENTS[ev] || !email || !code || email.length > 120 || code.length > 20) return json_({ ok: false, error: 'invalid' });
+  const cache = CacheService.getScriptCache(), key = 'try_' + email;
+  const tries = Number(cache.get(key) || 0);
+  if (tries >= 8) return json_({ ok: false, error: 'locked' });
+  cache.put(key, String(tries + 1), 600);
+  const sh = sheet_(ev), last = sh.getLastRow();
+  if (last < 2) return json_({ ok: false, error: 'notfound' });
+  const rows = sh.getRange(2, 1, last - 1, HEADERS.length).getValues();
+  const me = rows.filter(function (r) { return String(r[22]).toUpperCase() === code && String(r[4]).trim().toLowerCase() === email; })[0];
+  if (!me) return json_({ ok: false, error: 'notfound' });
+  const team = me[19] ? rows.filter(function (r) { return r[19] === me[19]; }).map(function (r) { return String(r[1]); }) : [];
+  return json_({ ok: true, event: ev, name: String(me[1]), ticket: String(me[22]), role: String(me[20]), teamName: String(me[11]), team: team,
+    payment: String(me[18]), university: String(me[5]), faculty: String(me[6]), track: String(me[8]) });
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }

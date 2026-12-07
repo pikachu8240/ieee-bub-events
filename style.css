@@ -174,3 +174,13 @@ body>footer{flex:none;margin-top:auto}
 .help b{color:var(--accent)}
 .help p{margin:4px 0}
 .help ul{margin:4px 0;padding-inline-start:20px}
+
+/* login ticket */
+.ticket{margin-top:24px;padding:26px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);text-align:center}
+.ticket h3{font-size:26px;margin:0 0 14px}
+.qrbox{display:inline-block;background:#fff;border-radius:16px;padding:12px;color:#001a3d}
+.qrbox svg{width:210px;height:210px;display:block}
+.tcode{font-weight:800;letter-spacing:2px;margin-top:6px;font-size:20px}
+.tev{margin:14px 0 0;color:#FFD100;font-weight:700}
+.ticket dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;text-align:start;margin:18px 0}
+.ticket dt{opacity:.7}.ticket dd{margin:0;font-weight:600}
