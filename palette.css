@@ -1,0 +1,18 @@
+/* PREVIEW ONLY: Season colour palette applied (not used by the live pages yet) */
+:root{--bg:#002855;--card:#00629B;--card-border:rgba(255,255,255,.25);--text:#fff;--muted:#BFC9D5;--accent:#FFD100;--accent-text:#002855;--brand:#00B5E2;--glass:rgba(0,40,85,.45);--glass-border:rgba(255,255,255,.28);--btn-off:#405E80;--menu-bg:rgba(0,40,85,.96)}
+html{background:#002855}
+body::before{background:radial-gradient(90% 70% at 85% 100%,rgba(0,181,226,.55) 0%,transparent 65%),linear-gradient(165deg,#002855 0%,#002855 45%,#00629B 100%)}
+body::after{-webkit-text-stroke:2px rgba(255,255,255,.08)}
+.gb{font-family:Anton,Impact,'Arial Narrow',sans-serif;font-weight:400;letter-spacing:.01em;font-size:clamp(4rem,16vw,9rem)}
+.gb .g{background:#00629B;color:#fff}
+.gb .b{background:#00B5E2;color:#002855}
+.stick.s1,.stick.s4{background:#00B5E2}.stick.s2,.stick.s3{background:#FFD100}
+.era{background:#FFD100;color:#002855}
+.card{background:#00629B;border-color:rgba(255,255,255,.25)}
+.card:hover{border-color:#FFD100}
+.tag{background:rgba(255,255,255,.18);color:#FFD100}
+.meta{color:#E6EAEE}
+.card .btn.off{background:#002855;color:#BFC9D5}
+.soc a{background:rgba(255,255,255,.12)}
+.about{background:rgba(0,98,155,.35)}
+.logo img{filter:none}
