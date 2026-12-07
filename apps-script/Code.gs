@@ -1,11 +1,11 @@
 /**
- * Let's Embark V — registration endpoint (Google Apps Script Web App).
+ * Let's Embark 5 — registration endpoint (Google Apps Script Web App).
  * Bound to the registration Google Sheet (Extensions → Apps Script).
  * The sheet stays PRIVATE; this script only appends rows and never returns sheet data.
  */
 // One tab per event, named exactly like the event. To open registration for a new event, add its name here
 // and send the same name from the page (EVENT_NAME in reg-form.js). The tab is created automatically.
-const ALLOWED_EVENTS = ["Let's Embark V"];
+const ALLOWED_EVENTS = ["Let's Embark 5"];
 const HEADERS = ['Timestamp','Full name','National ID','Phone','Email','University','Faculty','Level','Track','Background','Team status','Team name','IEEE BUB member','Language'];
 
 function doPost(e) {

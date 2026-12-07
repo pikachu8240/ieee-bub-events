@@ -1,6 +1,6 @@
 // Paste the Apps Script Web App URL (ends with /exec) here after deploying apps-script/Code.gs
 const API_URL="https://script.google.com/macros/s/AKfycbx8ESENzpmuU-FabmwHLnXx8Qwu3W76n4QvmpziujP3zA1idlC8KG409lsGVzLMOZF52A/exec";
-const EVENT_NAME="Let's Embark V"; // must match a name in ALLOWED_EVENTS in apps-script/Code.gs (one sheet tab per event)
+const EVENT_NAME="Let's Embark 5"; // must match a name in ALLOWED_EVENTS in apps-script/Code.gs (one sheet tab per event)
 const M={
  en:{req:"Please fill in this field.",id:"National ID must be exactly 14 digits.",phone:"Enter a valid Egyptian mobile number (11 digits).",email:"Enter a valid email.",name:"Enter your full name.",consent:"Please accept to continue.",
   sending:"Sending…",ok:"You're registered! We'll contact you soon.",dup:"This national ID is already registered.",fail:"Something went wrong. Please try again.",nourl:"Registration isn't open yet."},

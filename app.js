@@ -10,7 +10,7 @@ const T={
 };
 // Edit this list to add events. status: "open" | "soon" | "closed"
 const EVENTS=[
- {title:{en:"Let's Embark V",ar:"Let's Embark V"},tag:{en:"Entrepreneurship",ar:"ريادة أعمال"},status:"open",link:"embark.html"}
+ {title:{en:"Let's Embark 5",ar:"Let's Embark 5"},tag:{en:"Entrepreneurship",ar:"ريادة أعمال"},status:"open",link:"embark.html"}
 ];
 // Past events: add objects like the one above with status:"closed" and optional date/place {en,ar}
 const PAST=[];
