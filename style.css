@@ -25,18 +25,18 @@ header{position:fixed;top:14px;left:0;right:0;z-index:20;padding:0 14px}
   box-shadow:0 8px 32px rgba(0,0,0,.2)}
 .logo{display:flex;align-items:center}
 .logo img{height:60px;display:block;filter:var(--logo-filter)}
-.right{display:flex;align-items:center;gap:8px}
+.right{display:flex;align-items:center;gap:10px}
 nav{display:flex;gap:2px}
-nav a{padding:8px 15px;border-radius:999px;font-weight:500;font-size:.9rem;color:var(--muted);transition:.2s;white-space:nowrap}
+nav a{padding:12px 24px;border-radius:999px;font-weight:600;font-size:1.08rem;color:var(--muted);transition:.2s;white-space:nowrap}
 nav a:hover{color:var(--text)}
 nav a.active{background:var(--accent);color:var(--accent-text)}
 .dd{position:relative}
-.dd>button{height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--glass-border);background:var(--glass);color:var(--text);font:600 .85rem Alexandria,Tahoma,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px;transition:.2s;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.dd>button{height:48px;padding:0 20px;border-radius:999px;border:1px solid var(--glass-border);background:var(--glass);color:var(--text);font:600 1rem Alexandria,Tahoma,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px;transition:.2s;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .dd>button:hover{border-color:var(--accent)}
 .dd svg{width:16px;height:16px;flex:none}
-.menu{display:none;position:absolute;top:50px;inset-inline-end:0;min-width:170px;padding:8px;background:var(--menu-bg);border:1px solid var(--glass-border);border-radius:20px;box-shadow:0 16px 40px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.menu{display:none;position:absolute;top:58px;inset-inline-end:0;min-width:170px;padding:8px;background:var(--menu-bg);border:1px solid var(--glass-border);border-radius:20px;box-shadow:0 16px 40px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .dd.open .menu{display:block}
-.menu button{width:100%;text-align:start;padding:10px 14px;border:0;border-radius:14px;background:none;color:var(--text);font:500 .88rem Alexandria,Tahoma,sans-serif;cursor:pointer;display:flex;gap:8px;align-items:center}
+.menu button{width:100%;text-align:start;padding:12px 16px;border:0;border-radius:14px;background:none;color:var(--text);font:500 1rem Alexandria,Tahoma,sans-serif;cursor:pointer;display:flex;gap:8px;align-items:center}
 .menu button:hover{background:rgba(127,127,127,.18)}
 .menu button.sel{background:var(--accent);color:var(--accent-text)}
 
@@ -63,7 +63,7 @@ footer{padding:36px 0;background:rgba(0,18,43,.35);text-align:center;color:var(-
 .soc a:hover{background:rgba(255,209,0,.9);border-color:var(--accent);transform:translateY(-3px)}
 .soc svg{width:21px;height:21px;fill:var(--text);transition:.2s}
 .soc a:hover svg{fill:var(--accent-text)}
-@media(max-width:760px){.bar{height:auto;min-height:60px;flex-wrap:wrap;padding:8px 12px;border-radius:28px}.logo img{height:44px}.right{flex-wrap:wrap;justify-content:flex-end;gap:6px}nav a{padding:6px 10px;font-size:.8rem}.dd>button{height:36px;padding:0 11px;font-size:.78rem}.page-head{padding-top:170px}}
+@media(max-width:760px){.bar{height:auto;min-height:60px;flex-wrap:wrap;padding:8px 12px;border-radius:28px}.logo img{height:44px}.right{flex-wrap:wrap;justify-content:flex-end;gap:6px}nav a{padding:8px 13px;font-size:.92rem}.dd>button{height:40px;padding:0 14px;font-size:.88rem}.page-head{padding-top:170px}}
 /* Hero in the attendance-site style */
 .hero{position:relative;overflow:hidden;min-height:100vh;min-height:100svh;display:grid;place-items:center;text-align:center;padding:150px 20px 70px;
   color:#fff}
