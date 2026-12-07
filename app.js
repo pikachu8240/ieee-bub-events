@@ -1,9 +1,9 @@
 const T={
- en:{home:"Home",events:"Events",about:"About",login:"Login",tagline:"Season 2026 – 2027",era:"A new era begins",own:"We Own The Future",browse:"Browse Events",
+ en:{home:"Home",events:"Events",about:"About",login:"Login",logout:"Logout",tagline:"Season 2026 – 2027",era:"A new era begins",own:"We Own The Future",browse:"Browse Events",
   aboutT:"About us",aboutP:"IEEE Benha University Student Branch brings students together through technical events, workshops, and competitions. Season 2026–2027: Grow Beyond.",
   upT:"Upcoming Events",upP:"Pick an event and register in under a minute.",pastT:"Past Events",pastP:"A look back at what we have done.",none:"Past events will appear here.",copy:"© 2026 IEEE Benha University Student Branch",
   open:"Register now",soon:"Coming soon",closed:"Registration closed",tba:"TBA",lang:"English"},
- ar:{home:"الرئيسية",events:"الفعاليات",about:"من نحن",login:"تسجيل الدخول",tagline:"موسم 2026 – 2027",era:"عصر جديد يبدأ",own:"We Own The Future",browse:"تصفح الفعاليات",
+ ar:{home:"الرئيسية",events:"الفعاليات",about:"من نحن",login:"تسجيل الدخول",logout:"تسجيل الخروج",tagline:"موسم 2026 – 2027",era:"عصر جديد يبدأ",own:"We Own The Future",browse:"تصفح الفعاليات",
   aboutT:"من نحن",aboutP:"الفرع الطلابي لـ IEEE جامعة بنها بيجمع الطلاب في فعاليات وورش ومسابقات تقنية. موسم 2026–2027: Grow Beyond.",
   upT:"الفعاليات القادمة",upP:"اختار الفعالية وسجّل في أقل من دقيقة.",pastT:"الفعاليات السابقة",pastP:"نظرة على اللي عملناه.",none:"الفعاليات السابقة هتظهر هنا.",copy:"© 2026 IEEE الفرع الطلابي لجامعة بنها",
   open:"سجّل الآن",soon:"قريبًا",closed:"التسجيل مقفول",tba:"يُعلن لاحقًا",lang:"العربية"}
@@ -42,4 +42,7 @@ document.addEventListener("click",e=>{
   if(ls){lang=ls.dataset.langSet;localStorage.setItem("lang",lang);render()}
   if(ls)dd.classList.remove("open");
 });
+// Logged in? Turn the "Login" tab into "Logout".
+if(sessionStorage.getItem("tk")){document.querySelectorAll('a[href="login.html"]').forEach(l=>{l.dataset.i="logout";l.addEventListener("click",ev=>{ev.preventDefault();sessionStorage.removeItem("tk");location.href="login.html"})})}
+
 render();

@@ -184,3 +184,9 @@ body>footer{flex:none;margin-top:auto}
 .tev{margin:14px 0 0;color:#FFD100;font-weight:700}
 .ticket dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;text-align:start;margin:18px 0}
 .ticket dt{opacity:.7}.ticket dd{margin:0;font-weight:600}
+.pcards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.pcard{display:flex;flex-direction:column;gap:6px;text-align:start;padding:22px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);color:#fff;cursor:pointer;font:inherit;transition:.2s}
+.pcard:hover{border-color:#FFD100;transform:translateY(-2px)}
+.pcard b{font-size:18px}.pcard span{font-size:20px;font-weight:700;color:#FFD100}.pcard i{font-style:normal;opacity:.75}
+.ticket .back{margin-bottom:14px}
+@media(max-width:560px){.pcards{grid-template-columns:1fr}}
