@@ -39,4 +39,5 @@ document.addEventListener("click",e=>{
   if(ls){lang=ls.dataset.langSet;localStorage.setItem("lang",lang);render()}
   if(ts||ls)dd.classList.remove("open");
 });
+if(!["dark","light","mono"].includes(theme))theme="dark";
 render();
