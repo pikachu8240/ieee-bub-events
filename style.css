@@ -53,7 +53,6 @@ nav a.active{background:var(--accent);color:var(--accent-text)}
 .menu button:hover{background:rgba(127,127,127,.18)}
 .menu button.sel{background:var(--accent);color:var(--accent-text)}
 
-  background:linear-gradient(rgba(0,18,43,.6),var(--hero-fade)),url(assets/banner.jpg) center/cover}
 .btn{display:inline-block;margin-top:28px;background:var(--accent);color:var(--accent-text);font-weight:700;padding:13px 30px;border-radius:999px;transition:.2s}
 .btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,209,0,.28)}
 section{padding:72px 0}
